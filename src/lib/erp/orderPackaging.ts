@@ -60,6 +60,31 @@ export function formatOrderPackagingLine(
   return `${labels.packing}: ${type}`;
 }
 
+/**
+ * Convert packing content into the product base unit.
+ * Formula: 500 g → 0.5 kg, 500 ml → 0.5 l; same-unit stays as-is.
+ */
+export function contentQtyInBaseUnit(
+  contentQty: number | null | undefined,
+  contentUnit: string | null | undefined,
+  baseUnit: string | null | undefined,
+): number | null {
+  const qty = Number(contentQty);
+  if (!Number.isFinite(qty) || !(qty > 0)) return null;
+  const from = String(contentUnit || "").trim().toLowerCase();
+  const to = String(baseUnit || "").trim().toLowerCase();
+  if (!from || !to || from === to) return Math.round(qty * 1000) / 1000;
+  const mass: Record<string, number> = { kg: 1, g: 0.001, gr: 0.001 };
+  const vol: Record<string, number> = { l: 1, ml: 0.001 };
+  if (mass[from] != null && mass[to] != null) {
+    return Math.round(((qty * mass[from]) / mass[to]) * 1000) / 1000;
+  }
+  if (vol[from] != null && vol[to] != null) {
+    return Math.round(((qty * vol[from]) / vol[to]) * 1000) / 1000;
+  }
+  return Math.round(qty * 1000) / 1000;
+}
+
 export function orderPackTotalContent(
   packCount: number,
   contentQty: number | null,

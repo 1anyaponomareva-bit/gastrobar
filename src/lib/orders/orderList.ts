@@ -1,3 +1,4 @@
+import { contentQtyInBaseUnit } from "../erp/orderPackaging";
 import { productDisplayName, type ProductNameLocale } from "../erp/productName";
 import { vietnamIsoDate } from "./datetime";
 import { orderPdfLineCode, orderPdfPrintWarehouse, type OrderPdfInput, type OrderPdfKind } from "./orderPdfTypes";
@@ -444,15 +445,30 @@ export function filledProductIds(products: Array<{ id: string }>, selection: Sel
     .map((product) => product.id);
 }
 
-/** Pack count × card content + loose content → base qty for draft / place. */
+/**
+ * Semi-finished only: order_pack content in product base unit (20 pcs/bag).
+ * Ingredients always use purchase фасовка on the server (pack_id × qty_base).
+ */
+function semiOrderPackContentQty(
+  product: Pick<OrderProduct, "orderPackContentQty" | "orderPackContentUnit" | "type" | "unit">,
+): number | null {
+  if (product.type !== "semi_finished") return null;
+  return contentQtyInBaseUnit(
+    product.orderPackContentQty,
+    product.orderPackContentUnit || product.unit,
+    product.unit,
+  );
+}
+
+/** Pack count × card content + loose → base qty (semi-finished). Else pack count. */
 export function selectionLineBaseQty(
-  product: Pick<OrderProduct, "orderPackContentQty" | "type">,
+  product: Pick<OrderProduct, "orderPackContentQty" | "orderPackContentUnit" | "type" | "unit">,
   row: SelectionRow | undefined,
 ): number {
   if (!row) return 0;
   const packs = parseQty(row.qty);
   const loose = parseQty(row.looseQty);
-  const content = product.orderPackContentQty;
+  const content = semiOrderPackContentQty(product);
   if (content != null && content > 0) {
     const packPart = packs > 0 ? packs * content : 0;
     const loosePart = loose > 0 ? loose : 0;
@@ -462,7 +478,9 @@ export function selectionLineBaseQty(
 }
 
 export function selectionDraftLines(
-  products: Array<Pick<OrderProduct, "id" | "orderPackContentQty" | "type">>,
+  products: Array<
+    Pick<OrderProduct, "id" | "orderPackContentQty" | "orderPackContentUnit" | "type" | "unit">
+  >,
   selection: SelectionMap,
 ): Array<{ product_id: string; pack_id: string | null; qty: number }> {
   const lines: Array<{ product_id: string; pack_id: string | null; qty: number }> = [];
@@ -471,8 +489,8 @@ export function selectionDraftLines(
     if (!row) continue;
     const qty = selectionLineBaseQty(product, row);
     if (!(qty > 0)) continue;
-    // Card packing → order in base units (kg/pcs); keep pack_id only when no multiplier.
-    const useMultiplier = product.orderPackContentQty != null && product.orderPackContentQty > 0;
+    // Semi order_pack → qty already in base units. Ingredients keep pack_id + pack count.
+    const useMultiplier = semiOrderPackContentQty(product) != null;
     lines.push({
       product_id: product.id,
       pack_id: useMultiplier ? null : row.packId,
@@ -539,7 +557,14 @@ export function supplierPrintPdfInput(
     lines: marked.map((product) => {
       const row = selection[product.id];
       const pack = packOf(product, row?.packId ?? null);
-      const content = product.orderPackContentQty;
+      const isSemi = product.type === "semi_finished";
+      const content = isSemi
+        ? contentQtyInBaseUnit(
+            product.orderPackContentQty,
+            product.orderPackContentUnit || product.unit,
+            product.unit,
+          )
+        : null;
       const useMultiplier = content != null && content > 0;
       const packs = parseQty(row?.qty);
       const loose = parseQty(row?.looseQty);

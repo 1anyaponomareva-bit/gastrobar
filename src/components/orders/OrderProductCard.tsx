@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  contentQtyInBaseUnit,
   formatOrderPackagingLine,
   formatOrderPackTotal,
   localizePackType,
@@ -64,46 +65,52 @@ export function OrderProductCard({
   const packCount = parseQty(current.qty);
   const looseCount = parseQty(current.looseQty);
 
-  // Card packing (тип + количество в упаковке) — multiplier for weight / pcs.
+  // Semi-finished: order_pack_* (e.g. 1 bag = 20 pcs).
+  // Ingredients: purchase фасовка qty_base (e.g. Pack 500 g → 0.5 kg) — never order_pack override.
   const cardPack = parseOrderPackaging({
     order_pack_type: product.orderPackType,
     order_pack_content_qty: product.orderPackContentQty ?? null,
     order_pack_content_unit: product.orderPackContentUnit || product.unit,
   });
-  const hasCardMultiplier = cardPack.contentQty != null && cardPack.contentQty > 0;
-  const cardUnit = cardPack.contentUnit || product.unit;
+  const purchaseQtyBase = pack && pack.qty_base > 0 ? pack.qty_base : null;
+  const semiContentQty = isSemi
+    ? contentQtyInBaseUnit(
+        cardPack.contentQty,
+        cardPack.contentUnit || product.unit,
+        product.unit,
+      )
+    : null;
+  const contentQty = isSemi ? semiContentQty : purchaseQtyBase;
+  const hasCardMultiplier = contentQty != null && contentQty > 0;
+  const cardUnit = isSemi
+    ? cardPack.contentUnit || product.unit
+    : product.unit;
   const dualInputs = hasCardMultiplier && typeof onLooseQty === "function";
   const cardTotal = hasCardMultiplier
-    ? orderPackTotalContent(packCount, cardPack.contentQty, looseCount)
+    ? orderPackTotalContent(packCount, contentQty, looseCount)
     : null;
 
-  const packWord = localizePackType(cardPack.type || "pack", lang);
+  const packWord = localizePackType(
+    (isSemi ? cardPack.type : null) || pack?.label?.split(/\s+/)[0] || cardPack.type || "pack",
+    lang,
+  );
   const looseUnitLabel = isSemi ? t("prep_stock_pcs") : cardUnit || product.unit;
 
-  // Semi-finished: show bag packing line + packs+content total.
-  const packingLine = isSemi
-    ? formatOrderPackagingLine(
-        { ...cardPack, type: packWord },
-        { packing: t("order_packing_label"), per: "/" },
-      )
-    : hasCardMultiplier
-      ? `${t("order_packing_label")}: 1 ${packWord} = ${fmtAmount(cardPack.contentQty!)} ${cardUnit}`
+  const packingLine = hasCardMultiplier
+    ? `${t("order_packing_label")}: 1 ${packWord} = ${fmtAmount(contentQty!)} ${cardUnit}`
+    : isSemi
+      ? formatOrderPackagingLine(
+          { ...cardPack, type: packWord },
+          { packing: t("order_packing_label"), per: "/" },
+        )
       : null;
 
   const erpTotal =
     isSemi && packingLine && cardTotal != null
-      ? formatOrderPackTotal(packCount, cardPack.contentQty, cardUnit || "pcs", {
+      ? formatOrderPackTotal(packCount, contentQty, cardUnit || "pcs", {
           packs: t("order_packing_packs"),
           total: t("order_packing_total"),
         }, looseCount)
-      : null;
-
-  // Ingredient without card packing: fall back to purchase pack × qty.
-  const packBase = !hasCardMultiplier && pack && pack.qty_base > 0 ? pack.qty_base : null;
-  const packBaseUnit = pack ? orderPackUnit(pack, product.unit) : product.unit;
-  const purchaseTotal =
-    !isSemi && !hasCardMultiplier && packCount != null && packCount > 0 && packBase != null
-      ? Math.round(packCount * packBase * 1000) / 1000
       : null;
 
   const unit = hasCardMultiplier
@@ -117,16 +124,14 @@ export function OrderProductCard({
   const totalLine =
     cardTotal != null
       ? `${t("order_packing_total")}: ${fmtAmount(cardTotal)} ${cardUnit}`
-      : purchaseTotal != null
-        ? `${t("order_packing_total")}: ${fmtAmount(purchaseTotal)} ${packBaseUnit}`
-        : null;
+      : null;
 
   return (
     <div className={`orders-card ${marked ? "marked" : ""}`}>
       <div className="orders-name">{productDisplayName({ locale: lang, nameEn: product.nameEn, nameVn: product.nameVn })}</div>
       {details ? <div className="orders-meta">{details}</div> : null}
       {packingLine ? <div className="orders-packHint orders-packHintStrong">{packingLine}</div> : null}
-      {product.packs.length > 1 && !hasCardMultiplier ? (
+      {product.packs.length > 1 && (!hasCardMultiplier || !isSemi) ? (
         <div className="orders-field" style={{ margin: "8px 0" }}>
           <label>{packLabel}</label>
           <select className="orders-select" value={current.packId ?? ""} onChange={(event) => onPack(event.target.value)}>
