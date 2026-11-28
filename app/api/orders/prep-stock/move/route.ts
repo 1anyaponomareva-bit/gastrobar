@@ -1,5 +1,6 @@
 import { jsonObject, withOrdersActor } from "@/lib/erp/supplierOrders";
 import { movePrepStock, type PrepStockMoveType } from "@/lib/erp/prepStock";
+import { isValidPersonName, normalizePersonName } from "@/lib/orders/person";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,11 +25,12 @@ export async function POST(request: Request) {
       throw new ErpHttpError(400, "ERP_INVALID", "move_type");
     }
     const qty = Number(body.qty);
+    const named = normalizePersonName(body.actorName ?? body.actor_name ?? body.employee);
     const result = await movePrepStock({
       itemId: String(body.itemId ?? body.item_id ?? ""),
       moveType,
       qty,
-      actor: actor.email || "kitchen@gastrofood",
+      actor: isValidPersonName(named) ? named : actor.email || "kitchen@gastrofood",
       note: typeof body.note === "string" ? body.note : null,
     });
     return { balance: result };

@@ -38,6 +38,7 @@ import {
 } from "@/lib/orders/prepStockApi";
 import { localizePackType, splitPackAndLoose } from "@/lib/erp/orderPackaging";
 import { formatVietnamDateTime, vietnamIsoDate, vietnamTodayIso } from "@/lib/orders/datetime";
+import { personLabel } from "@/lib/orders/person";
 import {
   getStoredDate,
   getStoredEmployee,
@@ -53,7 +54,13 @@ const VENUE_LABEL = STAFF_INVENTORY_VENUE_LABELS[VENUE];
 
 type BalanceMap = Record<
   string,
-  { kitchen: number; warehouse: number; total: number; changedAt?: string | null }
+  {
+    kitchen: number;
+    warehouse: number;
+    total: number;
+    changedAt?: string | null;
+    changedBy?: string | null;
+  }
 >;
 
 function toMap(rows: PrepStockBalanceRow[]): BalanceMap {
@@ -64,6 +71,7 @@ function toMap(rows: PrepStockBalanceRow[]): BalanceMap {
       warehouse: row.warehouse,
       total: row.total,
       changedAt: row.changedAt ?? null,
+      changedBy: row.changedBy ?? null,
     };
   }
   return next;
@@ -218,6 +226,7 @@ export function PrepStockPage() {
         warehouse: row.warehouse,
         total: row.total,
         changedAt: row.changedAt ?? new Date().toISOString(),
+        changedBy: row.changedBy ?? (employee.trim() || null),
       },
     }));
   };
@@ -295,13 +304,15 @@ export function PrepStockPage() {
           dialog.item.id,
           dialog.moveType,
           qty,
+          undefined,
+          employee,
         );
         applyBalance(balance);
         setDialog(null);
         router.push(`/orders/prep-stock/transfers/${encodeURIComponent(transfer.id)}`);
         return;
       }
-      const row = await movePrepStock(dialog.item.id, dialog.moveType, qty);
+      const row = await movePrepStock(dialog.item.id, dialog.moveType, qty, undefined, employee);
       applyBalance(row);
       setDialog(null);
     } catch (err) {
@@ -461,10 +472,19 @@ export function PrepStockPage() {
         {stockItems.map((item) => {
           const label = staffStockLabel(item, lang);
           const note = staffStockNote(item);
-          const bal = balances[item.id] ?? { kitchen: 0, warehouse: 0, total: 0, changedAt: null };
+          const bal = balances[item.id] ?? {
+            kitchen: 0,
+            warehouse: 0,
+            total: 0,
+            changedAt: null,
+            changedBy: null,
+          };
           const busy = busyItem === item.id;
           const changedLabel = bal.changedAt
-            ? t("prep_stock_changed_at", { date: formatVietnamDateTime(bal.changedAt) })
+            ? t("prep_stock_changed_at", {
+                date: formatVietnamDateTime(bal.changedAt),
+                by: personLabel(bal.changedBy),
+              })
             : t("prep_stock_changed_at_empty");
           const changedTone = bal.changedAt
             ? vietnamIsoDate(bal.changedAt) === vietnamTodayIso()

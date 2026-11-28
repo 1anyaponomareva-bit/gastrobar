@@ -1,5 +1,6 @@
 import { jsonObject, withOrdersActor } from "@/lib/erp/supplierOrders";
 import { setPrepStockWarehouseBatch } from "@/lib/erp/prepStock";
+import { isValidPersonName, normalizePersonName } from "@/lib/orders/person";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,9 +20,10 @@ export async function POST(request: Request) {
       })
       .filter((row) => row.itemId && Number.isFinite(row.warehouse) && row.warehouse >= 0);
 
+    const named = normalizePersonName(body.actorName ?? body.actor_name ?? body.employee);
     return setPrepStockWarehouseBatch({
       values,
-      actor: actor.email || "kitchen@gastrofood",
+      actor: isValidPersonName(named) ? named : actor.email || "kitchen@gastrofood",
     });
   });
 }

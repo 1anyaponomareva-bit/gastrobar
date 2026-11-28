@@ -10,6 +10,8 @@ export type PrepStockBalanceRow = {
   total: number;
   /** ISO timestamptz — last qty change for this card. */
   changedAt?: string | null;
+  /** Who made that last change. */
+  changedBy?: string | null;
 };
 
 export type PrepStockCatalogItemRow = {
@@ -52,7 +54,7 @@ export class PrepStockApiError extends Error {
   }
 }
 
-const CACHE_KEY = "gf_prep_stock_balances_v2";
+const CACHE_KEY = "gf_prep_stock_balances_v3";
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
@@ -67,12 +69,14 @@ function pick(row: Record<string, unknown>, ...keys: string[]): unknown {
 
 function balanceOf(row: Record<string, unknown>): PrepStockBalanceRow {
   const changedRaw = pick(row, "changedAt", "changed_at");
+  const byRaw = pick(row, "changedBy", "changed_by");
   return {
     itemId: String(pick(row, "itemId", "item_id") ?? ""),
     kitchen: Number(pick(row, "kitchen") ?? 0) || 0,
     warehouse: Number(pick(row, "warehouse") ?? 0) || 0,
     total: Number(pick(row, "total") ?? 0) || 0,
     changedAt: typeof changedRaw === "string" && changedRaw.trim() ? changedRaw.trim() : null,
+    changedBy: typeof byRaw === "string" && byRaw.trim() ? byRaw.trim() : null,
   };
 }
 
@@ -288,9 +292,16 @@ export async function createPrepStockTransfer(
   direction: "to_warehouse" | "to_kitchen",
   qty: number,
   note?: string,
+  actorName?: string | null,
 ): Promise<{ transfer: PrepStockTransferRow; balance: PrepStockBalanceRow }> {
   const data = asRecord(
-    await postJson("/api/orders/prep-stock/transfers", { itemId, direction, qty, note }),
+    await postJson("/api/orders/prep-stock/transfers", {
+      itemId,
+      direction,
+      qty,
+      note,
+      actorName: actorName ?? null,
+    }),
   );
   const transfer = transferOf(asRecord(pick(data, "transfer") ?? data));
   const balance = balanceOf(asRecord(pick(data, "balance") ?? {}));
@@ -341,8 +352,17 @@ export async function movePrepStock(
   moveType: PrepStockMoveType,
   qty: number,
   note?: string,
+  actorName?: string | null,
 ): Promise<PrepStockBalanceRow> {
-  const data = asRecord(await postJson("/api/orders/prep-stock/move", { itemId, moveType, qty, note }));
+  const data = asRecord(
+    await postJson("/api/orders/prep-stock/move", {
+      itemId,
+      moveType,
+      qty,
+      note,
+      actorName: actorName ?? null,
+    }),
+  );
   const balance = balanceOf(asRecord(pick(data, "balance") ?? data));
   const cached = readPrepStockBalanceCache() ?? [];
   const next = cached.filter((row) => row.itemId !== balance.itemId).concat(balance.itemId ? [balance] : []);

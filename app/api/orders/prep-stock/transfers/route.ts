@@ -1,5 +1,6 @@
 import { createPrepStockTransfer, listPrepStockTransfers } from "@/lib/erp/prepStock";
 import { jsonObject, withOrdersActor } from "@/lib/erp/supplierOrders";
+import { isValidPersonName, normalizePersonName } from "@/lib/orders/person";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -24,11 +25,13 @@ export async function POST(request: Request) {
       const { ErpHttpError } = await import("@/lib/erp/server");
       throw new ErpHttpError(400, "ERP_INVALID", "direction");
     }
+    const named = normalizePersonName(body.actorName ?? body.actor_name ?? body.employee);
+    const who = isValidPersonName(named) ? named : actor.email || "kitchen@gastrofood";
     const transfer = await createPrepStockTransfer({
       itemId: String(body.itemId ?? body.item_id ?? ""),
       direction,
       qty: Number(body.qty),
-      actor: actor.email || "kitchen@gastrofood",
+      actor: who,
       note: typeof body.note === "string" ? body.note : null,
     });
     return {
@@ -38,6 +41,8 @@ export async function POST(request: Request) {
         kitchen: transfer.kitchen ?? 0,
         warehouse: transfer.warehouse ?? 0,
         total: transfer.total ?? 0,
+        changedAt: new Date().toISOString(),
+        changedBy: who,
       },
     };
   });

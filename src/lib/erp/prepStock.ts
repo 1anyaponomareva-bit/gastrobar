@@ -22,6 +22,8 @@ export type PrepStockBalance = {
   total: number;
   /** ISO timestamptz of last movement that changed this item's qty. */
   changedAt?: string | null;
+  /** Actor of that last movement (display name or email local-part). */
+  changedBy?: string | null;
 };
 
 export type PrepStockMoveResult = PrepStockBalance & {
@@ -59,12 +61,16 @@ function asBalance(row: Record<string, unknown>): PrepStockBalance {
       : changedRaw instanceof Date
         ? changedRaw.toISOString()
         : null;
+  const byRaw = row.changed_by ?? row.changedBy;
+  const changedBy =
+    typeof byRaw === "string" && byRaw.trim() ? byRaw.trim() : null;
   return {
     itemId: String(row.item_id ?? row.itemId ?? ""),
     kitchen: num(row.kitchen),
     warehouse: num(row.warehouse),
     total: num(row.total ?? num(row.kitchen) + num(row.warehouse)),
     changedAt,
+    changedBy,
   };
 }
 
