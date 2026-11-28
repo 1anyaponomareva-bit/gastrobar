@@ -64,19 +64,20 @@ export function OrderProductCard({
   const packCount = parseQty(current.qty);
   const looseCount = parseQty(current.looseQty);
 
-  // Bag = order_pack_* (Hotdog 1 bag = 10 kg). Piece = фасовка (Pack 500 g = 0.5 kg).
+  // Hotdog: 1 bag = 10 pcs × 0.5 kg = 5 kg. Piece = фасовка Pack (500 g).
   const cardPack = parseOrderPackaging({
     order_pack_type: product.orderPackType,
     order_pack_content_qty: product.orderPackContentQty ?? null,
     order_pack_content_unit: product.orderPackContentUnit || product.unit,
   });
-  const { bag, piece } = orderLineContents(product, current.packId);
+  const { bag, piece, piecesPerBag } = orderLineContents(product, current.packId);
   const hasBag = bag != null && bag > 0;
   const purchaseQtyBase = pack && pack.qty_base > 0 ? pack.qty_base : null;
   const baseUnit = product.unit;
   const dualInputs = hasBag && typeof onLooseQty === "function";
   const packWord = localizePackType(cardPack.type || "pack", lang);
   const pieceLabel = t("prep_stock_pcs");
+  const pcsShort = t("prep_stock_pcs_short");
 
   const bagTotal = hasBag ? selectionLineBaseQty(product, current) : null;
   const singleTotal =
@@ -85,19 +86,19 @@ export function OrderProductCard({
       : null;
   const cardTotal = bagTotal != null && bagTotal > 0 ? bagTotal : singleTotal;
 
-  const packingLines: string[] = [];
-  if (hasBag) packingLines.push(`1 ${packWord} = ${fmtAmount(bag!)} ${baseUnit}`);
-  if (!isSemi && piece != null) {
-    packingLines.push(`1 ${pieceLabel.toLowerCase()} = ${fmtAmount(piece)} ${baseUnit}`);
+  let packingLine: string | null = null;
+  if (!isSemi && hasBag && piece != null && piecesPerBag != null) {
+    packingLine = `${t("order_packing_label")}: 1 ${packWord} = ${fmtAmount(piece)} ${baseUnit} · ${fmtAmount(piecesPerBag)} ${pcsShort}, 1 ${pcsShort} = ${fmtAmount(piece)} ${baseUnit} → 1 ${packWord} = ${fmtAmount(bag!)} ${baseUnit}`;
+  } else if (hasBag) {
+    const bits = [`1 ${packWord} = ${fmtAmount(bag!)} ${baseUnit}`];
+    if (!isSemi && piece != null) bits.push(`1 ${pcsShort} = ${fmtAmount(piece)} ${baseUnit}`);
+    packingLine = `${t("order_packing_label")}: ${bits.join(" · ")}`;
+  } else if (isSemi) {
+    packingLine = formatOrderPackagingLine(
+      { ...cardPack, type: packWord },
+      { packing: t("order_packing_label"), per: "/" },
+    );
   }
-  const packingLine = packingLines.length
-    ? `${t("order_packing_label")}: ${packingLines.join(" · ")}`
-    : isSemi
-      ? formatOrderPackagingLine(
-          { ...cardPack, type: packWord },
-          { packing: t("order_packing_label"), per: "/" },
-        )
-      : null;
 
   const unit = hasBag ? packWord : pack ? orderPackUnit(pack, product.unit) : product.unit;
 

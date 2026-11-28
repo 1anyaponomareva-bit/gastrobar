@@ -1,39 +1,26 @@
 /** Vietnam wall clock (no DST). Postgres timestamptz arrives as UTC ISO. */
 export const VIETNAM_TZ = "Asia/Ho_Chi_Minh";
 
+/** Fixed offset — Android WebViews sometimes lack ICU zone data for Asia/Ho_Chi_Minh. */
+const VN_OFFSET_MS = 7 * 60 * 60 * 1000;
+
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 
-function part(
-  parts: Intl.DateTimeFormatPart[],
-  type: Intl.DateTimeFormatPartTypes,
-): string {
-  return parts.find((item) => item.type === type)?.value ?? "";
-}
+type YmdHm = { year: string; month: string; day: string; hour: string; minute: string };
 
-function vietnamParts(date: Date, withTime: boolean): Intl.DateTimeFormatPart[] {
-  return new Intl.DateTimeFormat("en-GB", {
-    timeZone: VIETNAM_TZ,
-    day: "2-digit",
-    month: "2-digit",
-    year: "numeric",
-    ...(withTime ? { hour: "2-digit", minute: "2-digit", hourCycle: "h23" as const } : {}),
-  }).formatToParts(date);
-}
-
-function vietnamYmdHm(date: Date): { year: string; month: string; day: string; hour: string; minute: string } {
-  const parts = vietnamParts(date, true);
-  let hour = part(parts, "hour");
-  if (hour === "24") hour = "00";
+/** Calendar + clock in Nha Trang via UTC+7 arithmetic (no Intl timezone dependency). */
+function vietnamYmdHm(date: Date): YmdHm {
+  const shifted = new Date(date.getTime() + VN_OFFSET_MS);
   return {
-    year: part(parts, "year"),
-    month: part(parts, "month"),
-    day: part(parts, "day"),
-    hour: hour.padStart(2, "0"),
-    minute: part(parts, "minute").padStart(2, "0"),
+    year: String(shifted.getUTCFullYear()),
+    month: String(shifted.getUTCMonth() + 1).padStart(2, "0"),
+    day: String(shifted.getUTCDate()).padStart(2, "0"),
+    hour: String(shifted.getUTCHours()).padStart(2, "0"),
+    minute: String(shifted.getUTCMinutes()).padStart(2, "0"),
   };
 }
 
-/** Calendar date `YYYY-MM-DD` in Asia/Ho_Chi_Minh. Independent of the JS engine timezone. */
+/** Calendar date `YYYY-MM-DD` in Asia/Ho_Chi_Minh. Independent of the device timezone. */
 export function vietnamTodayIso(now: Date = new Date()): string {
   const { year, month, day } = vietnamYmdHm(now);
   return year && month && day ? `${year}-${month}-${day}` : "";
@@ -63,22 +50,16 @@ export function vietnamIsoDate(value: string | Date): string {
   return Number.isNaN(value.getTime()) ? "" : vietnamTodayIso(value);
 }
 
-function joinDate(parts: Intl.DateTimeFormatPart[]): string {
-  const day = part(parts, "day");
-  const month = part(parts, "month");
-  const year = part(parts, "year");
-  if (!day || !month || !year) return "";
-  return `${day}.${month}.${year}`;
+function joinDate(parts: YmdHm): string {
+  if (!parts.day || !parts.month || !parts.year) return "";
+  return `${parts.day}.${parts.month}.${parts.year}`;
 }
 
-function joinDateTime(parts: Intl.DateTimeFormatPart[]): string {
+function joinDateTime(parts: YmdHm): string {
   const date = joinDate(parts);
   if (!date) return "";
-  let hour = part(parts, "hour");
-  if (hour === "24") hour = "00";
-  const minute = part(parts, "minute");
-  if (!hour || !minute) return date;
-  return `${date} ${hour.padStart(2, "0")}:${minute.padStart(2, "0")}`;
+  if (!parts.hour || !parts.minute) return date;
+  return `${date} ${parts.hour}:${parts.minute}`;
 }
 
 function parseInstant(value: string | null | undefined): Date | null {
@@ -98,7 +79,7 @@ export function formatVietnamDate(value: string | null | undefined): string {
     return `${day}.${month}.${year}`;
   }
   const date = parseInstant(trimmed);
-  return date ? joinDate(vietnamParts(date, false)) : "";
+  return date ? joinDate(vietnamYmdHm(date)) : "";
 }
 
 /** `dd.mm.yyyy HH:mm` in Asia/Ho_Chi_Minh. Date-only values omit the time. */
@@ -107,7 +88,7 @@ export function formatVietnamDateTime(value: string | null | undefined): string 
   const trimmed = value.trim();
   if (DATE_ONLY.test(trimmed)) return formatVietnamDate(trimmed);
   const date = parseInstant(trimmed);
-  return date ? joinDateTime(vietnamParts(date, true)) : "";
+  return date ? joinDateTime(vietnamYmdHm(date)) : "";
 }
 
 /** Date that belongs next to the status chip: received → when received, otherwise when ordered. */

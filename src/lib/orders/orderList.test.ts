@@ -940,18 +940,19 @@ test("receive form lines survive unit 1, missing qty, and as_ordered leftover", 
   assert.deepEqual(receiveFormLines({}), []);
 });
 
-test("ingredient: bags x order_pack + pieces x pack (Hotdog 10 kg bag, 0.5 kg piece)", async () => {
-  const { selectionLineBaseQty, selectionDraftLines } = await import("./orderList");
+test("ingredient: bags x order_pack + pieces x pack (Hotdog 5 kg bag = 10 x 0.5 kg)", async () => {
+  const { selectionLineBaseQty, selectionDraftLines, orderLineContents } = await import("./orderList");
   const product = {
     id: "hd",
     type: "ingredient",
     unit: "kg",
     orderPackType: "bag",
-    orderPackContentQty: 10,
+    orderPackContentQty: 5,
     orderPackContentUnit: "kg",
     packs: [{ id: "p500", label: "Pack (500 g)", qty_base: 0.5 }],
   } as unknown as Parameters<typeof selectionLineBaseQty>[0] & { id: string };
   const row = { packId: "p500", qty: "2", looseQty: "3" };
-  assert.equal(selectionLineBaseQty(product, row), 21.5);
-  assert.deepEqual(selectionDraftLines([product], { hd: row }), [{ product_id: "hd", pack_id: null, qty: 21.5 }]);
+  assert.deepEqual(orderLineContents(product, "p500"), { bag: 5, piece: 0.5, piecesPerBag: 10 });
+  assert.equal(selectionLineBaseQty(product, row), 11.5);
+  assert.deepEqual(selectionDraftLines([product], { hd: row }), [{ product_id: "hd", pack_id: null, qty: 11.5 }]);
 });

@@ -449,16 +449,26 @@ export function filledProductIds(products: Array<{ id: string }>, selection: Sel
 }
 
 export type OrderLineContents = {
-  /** Base qty in one bag (order_pack_*), e.g. 10 kg or 20 pcs. */
+  /** Base qty in one bag (order_pack_*), e.g. Hotdog 5 kg or semi 20 pcs. */
   bag: number | null;
   /** Base qty in one loose piece: фасовка qty_base (500 g → 0.5 kg); 1 for semi pcs. */
   piece: number | null;
+  /** How many pieces fit in one bag when bag÷piece is whole (Hotdog: 10). */
+  piecesPerBag: number | null;
 };
 
 type ContentsProduct = Pick<OrderProduct, "orderPackContentQty" | "orderPackContentUnit" | "type" | "unit" | "packs">;
 
+function piecesPerBagOf(bag: number | null, piece: number | null): number | null {
+  if (bag == null || !(bag > 0) || piece == null || !(piece > 0)) return null;
+  const n = bag / piece;
+  const rounded = Math.round(n);
+  if (Math.abs(n - rounded) > 1e-6 || !(rounded >= 1)) return null;
+  return rounded;
+}
+
 /**
- * Bag = order_pack_* (Hotdog: 1 bag = 10 kg). Piece = purchase фасовка (Pack 500 g = 0.5 kg).
+ * Bag = order_pack_* (Hotdog: 1 bag = 5 kg = 10 × 0.5 kg). Piece = фасовка Pack (500 g).
  * Semi-finished: bag = pcs per bag, piece = 1 pcs.
  */
 export function orderLineContents(product: ContentsProduct, packId: string | null): OrderLineContents {
@@ -467,10 +477,12 @@ export function orderLineContents(product: ContentsProduct, packId: string | nul
     product.orderPackContentUnit || product.unit,
     product.unit,
   );
-  if (product.type === "semi_finished") return { bag, piece: bag ? 1 : null };
+  if (product.type === "semi_finished") {
+    return { bag, piece: bag ? 1 : null, piecesPerBag: bag && bag > 0 ? Math.round(bag) : null };
+  }
   const pack = packOf(product, packId);
   const piece = pack && pack.qty_base > 0 ? pack.qty_base : null;
-  return { bag, piece };
+  return { bag, piece, piecesPerBag: piecesPerBagOf(bag, piece) };
 }
 
 /** bags × bag + pieces × piece → base qty. Without a bag: pack count (server × qty_base). */

@@ -216,7 +216,9 @@ export function setStoredActiveCategory(
 }
 
 export function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
+  // Nha Trang calendar day — not UTC and not the phone's local zone.
+  const shifted = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  return shifted.toISOString().slice(0, 10);
 }
 
 export function parseNumber(value: string): number {

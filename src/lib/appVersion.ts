@@ -1,9 +1,11 @@
-/** Ключ в localStorage: дата-версия «один релиз в сутки» (UTC YYYY-MM-DD). */
+import { vietnamTodayIso } from "@/lib/orders/datetime";
+
+/** Ключ в localStorage: дата-версия «один релиз в сутки» (Nha Trang YYYY-MM-DD). */
 export const GASTROBAR_APP_VERSION_KEY = "gastrobar_app_version";
 
-/** Сегодняшняя дата в UTC — как `new Date().toISOString().slice(0, 10)`. */
+/** Сегодняшняя календарная дата в Нячанге (UTC+7). */
 export function getCurrentAppVersion(): string {
-  return new Date().toISOString().slice(0, 10);
+  return vietnamTodayIso();
 }
 
 /** Только публичные картинки/иконки — не HTML, не `/_next/*`, не внутренние чанки. */

@@ -16,10 +16,10 @@ function loadEnvFile(path) {
 
 const env = { ...loadEnvFile(".env.db.local"), ...process.env };
 const psql = process.env.PSQL_PATH || "C:\\Program Files\\PostgreSQL\\17\\bin\\psql.exe";
-// Bag = 10 kg (order_pack); piece = purchase фасовка Pack (500 g)
+// 1 bag = 10 pcs × 0.5 kg = 5 kg; piece = Pack (500 g)
 const q = `
 update public.erp_products p
-   set order_pack_content_qty = 10,
+   set order_pack_content_qty = 5,
        order_pack_content_unit = 'kg',
        order_pack_type = 'bag'
  where p.archived_at is null

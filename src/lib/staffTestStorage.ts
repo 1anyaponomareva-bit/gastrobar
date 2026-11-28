@@ -81,5 +81,6 @@ export function getAllTestAnswers(
 }
 
 export function todayIsoDate(): string {
-  return new Date().toISOString().slice(0, 10);
+  const shifted = new Date(Date.now() + 7 * 60 * 60 * 1000);
+  return shifted.toISOString().slice(0, 10);
 }
