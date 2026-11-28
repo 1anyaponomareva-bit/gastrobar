@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { deliverPdfFile, detectInAppBrowser } from "@/lib/deliverPdfFile";
 import { errorMessage, getOrder, getSuppliers, newIdempotencyKey, receiveErrorMessage, receiveOrder } from "@/lib/orders/api";
 import { productDisplayName } from "@/lib/erp/productName";
 import {
+  compareCatalogNames,
   formatOrderLineBaseHint,
   formatOrderLineQty,
   orderStatusClass,
@@ -77,6 +78,18 @@ export function OrderCard({ orderId }: { orderId: string }) {
   useEffect(() => {
     void load();
   }, [load]);
+
+  const sortedLines = useMemo(() => {
+    if (!order?.lines?.length) return [];
+    return [...order.lines].sort(
+      (a, b) =>
+        compareCatalogNames(
+          productDisplayName({ locale: lang, nameEn: a.nameEn, nameVn: a.nameVn }),
+          productDisplayName({ locale: lang, nameEn: b.nameEn, nameVn: b.nameVn }),
+          lang,
+        ) || String(a.id ?? a.product_id).localeCompare(String(b.id ?? b.product_id)),
+    );
+  }, [order?.lines, lang]);
 
   useEffect(() => {
     if (!order?.supplierId) {
@@ -232,7 +245,7 @@ export function OrderCard({ orderId }: { orderId: string }) {
       />
 
       <div className="orders-category">{t("lines_title")}</div>
-      {order.lines.map((line) => {
+      {sortedLines.map((line) => {
         const receiveIndex = receiveLines.findIndex((row) => row.orderLineId === (line.id ?? line.product_id));
         const receive = receiveIndex >= 0 ? receiveLines[receiveIndex] : null;
         const units = receive ? receiveLineUnits(receive.baseUnit) : [];

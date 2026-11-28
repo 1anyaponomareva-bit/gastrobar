@@ -8,7 +8,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   combinePackQty,
   evaluateStaffStock,
@@ -22,6 +22,7 @@ import {
   splitPackQty,
   type StaffStockItem,
 } from "@/data/staffInStockItems";
+import { compareCatalogNames } from "@/lib/orders/orderList";
 import { STAFF_INVENTORY_VENUE_LABELS } from "@/data/staffInventoryItems";
 import {
   createPrepStockTransfer,
@@ -338,6 +339,16 @@ export function PrepStockPage() {
 
   const pcsLabel = t("prep_stock_pcs_short");
 
+  const sortedStockItems = useMemo(
+    () =>
+      [...stockItems].sort(
+        (a, b) =>
+          compareCatalogNames(staffStockLabel(a, lang), staffStockLabel(b, lang), lang) ||
+          a.id.localeCompare(b.id),
+      ),
+    [stockItems, lang],
+  );
+
   const handleExportPdf = useCallback(async () => {
     if (exportingPdf) return;
     setExportingPdf(true);
@@ -354,7 +365,7 @@ export function PrepStockPage() {
         return;
       }
 
-      const stockRows = stockItems.map((item) => {
+      const stockRows = sortedStockItems.map((item) => {
         const bal = balances[item.id] ?? { kitchen: 0, warehouse: 0, total: 0 };
         const hasRestaurant = true;
         const hasWarehouse = !item.noWarehouse;
@@ -411,7 +422,7 @@ export function PrepStockPage() {
     } finally {
       setExportingPdf(false);
     }
-  }, [balances, date, employee, exportingPdf, lang, pcsLabel, stockItems, t]);
+  }, [balances, date, employee, exportingPdf, lang, pcsLabel, sortedStockItems, t]);
 
   return (
     <div className="orders-prepStock">
@@ -466,10 +477,10 @@ export function PrepStockPage() {
       ) : null}
 
       <div className="orders-prepStockList">
-        {!stockItems.length && !refreshing ? (
+        {!sortedStockItems.length && !refreshing ? (
           <p className="orders-prepStockMoveHint">{t("prep_stock_catalog_empty")}</p>
         ) : null}
-        {stockItems.map((item) => {
+        {sortedStockItems.map((item) => {
           const label = staffStockLabel(item, lang);
           const note = staffStockNote(item);
           const bal = balances[item.id] ?? {

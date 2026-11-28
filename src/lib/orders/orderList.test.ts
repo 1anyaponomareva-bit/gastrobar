@@ -153,9 +153,9 @@ test("supplier tab badges count qty>0 items for that supplier, not bottom cards"
   assert.deepEqual(
     tabs.map((tab) => [tab.id, tab.count]),
     [
-      ["mm", 2],
-      ["hisina", 0],
       ["happy", 0],
+      ["hisina", 0],
+      ["mm", 2],
     ],
   );
 });

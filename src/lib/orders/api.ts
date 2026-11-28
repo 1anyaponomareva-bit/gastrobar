@@ -504,8 +504,16 @@ export async function getSuppliers(): Promise<SuppliersPayload> {
 
 function catalogOf(data: unknown): OrderCatalogPayload {
   const obj = asRecord(data);
-  const suppliers = listOf(pick(obj, "suppliers") ?? data, ["suppliers"], supplierOf).filter((row) => row.id);
+  const suppliers = listOf(pick(obj, "suppliers") ?? data, ["suppliers"], supplierOf)
+    .filter((row) => row.id)
+    .sort((a, b) => a.name.localeCompare(b.name, ["en", "ru", "vi"], { sensitivity: "base", numeric: true }) || a.id.localeCompare(b.id));
   const products = listOf(pick(obj, "products") ?? data, ["products"], productOf).filter((row) => row.id);
+  // Always A–Z by English catalog name at parse time (UI may re-sort by locale).
+  products.sort(
+    (a, b) =>
+      a.nameEn.localeCompare(b.nameEn, ["en", "ru", "vi"], { sensitivity: "base", numeric: true }) ||
+      a.id.localeCompare(b.id),
+  );
   const warehouses = listOf(pick(obj, "warehouses") ?? data, ["warehouses"], warehouseOf);
   const defaultWarehouseId =
     optStr(pick(obj, "defaultWarehouseId", "default_warehouse_id")) ?? warehouses.find((row) => row.isDefault)?.id ?? warehouses[0]?.id ?? null;

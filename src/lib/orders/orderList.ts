@@ -89,13 +89,16 @@ export function supplierTabChips(
   suppliers: Array<{ id: string; name: string }>,
   products: Array<{ id: string; supplierId: string | null }>,
   selection: SelectionMap,
+  locale: ProductNameLocale = "ru",
 ): SupplierTabChip[] {
   const counts = supplierBadgeCounts(products, selection);
-  return suppliers.map((supplier) => ({
-    id: supplier.id,
-    label: supplier.name,
-    count: counts.get(supplier.id) ?? 0,
-  }));
+  return [...suppliers]
+    .sort((a, b) => compareCatalogNames(a.name, b.name, locale) || a.id.localeCompare(b.id))
+    .map((supplier) => ({
+      id: supplier.id,
+      label: supplier.name,
+      count: counts.get(supplier.id) ?? 0,
+    }));
 }
 
 export function filterBySupplierTab<T extends { supplierId: string | null }>(products: T[], tab: string): T[] {
@@ -544,17 +547,8 @@ export function supplierPrintPdfInput(
     warehouseAddress: meta.warehouseAddress,
     warehousePhone: meta.warehousePhone,
   });
-  return {
-    orderNo: meta.orderNo,
-    revision: 0,
-    orderedAt: vietnamIsoDate(meta.orderedAt || new Date()),
-    supplierName: meta.supplierName,
-    warehouseName: warehouse.warehouseName,
-    warehouseAddress: warehouse.warehouseAddress,
-    warehousePhone: warehouse.warehousePhone,
-    kind: meta.kind,
-    comment: meta.comment,
-    lines: marked.map((product) => {
+  const lines = marked
+    .map((product) => {
       const row = selection[product.id];
       const pack = packOf(product, row?.packId ?? null);
       const isSemi = product.type === "semi_finished";
@@ -587,7 +581,24 @@ export function supplierPrintPdfInput(
         unit: useMultiplier ? contentUnit : pack ? orderPackUnit(pack, product.unit) : product.unit,
         qty: useMultiplier ? baseQty : parseQty(row?.qty),
       };
-    }),
+    })
+    .sort(
+      (a, b) =>
+        compareCatalogNames(a.nameEn || "", b.nameEn || "", "en") ||
+        compareCatalogNames(a.nameVn || "", b.nameVn || "", "vn"),
+    );
+
+  return {
+    orderNo: meta.orderNo,
+    revision: 0,
+    orderedAt: vietnamIsoDate(meta.orderedAt || new Date()),
+    supplierName: meta.supplierName,
+    warehouseName: warehouse.warehouseName,
+    warehouseAddress: warehouse.warehouseAddress,
+    warehousePhone: warehouse.warehousePhone,
+    kind: meta.kind,
+    comment: meta.comment,
+    lines,
   };
 }
 

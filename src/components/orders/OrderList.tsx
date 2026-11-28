@@ -121,12 +121,17 @@ export function OrderList({ initialTab }: Props) {
   );
 
   const sortedProducts = useMemo(() => sortCatalogProducts(products ?? [], lang), [products, lang]);
-  const tabs = useMemo(() => supplierTabChips(suppliers, sortedProducts, selection), [suppliers, sortedProducts, selection]);
+  const tabs = useMemo(
+    () => supplierTabChips(suppliers, sortedProducts, selection, lang),
+    [suppliers, sortedProducts, selection, lang],
+  );
   const supplier = tab === ALL_SUPPLIER_TAB ? null : (suppliers.find((row) => row.id === tab) ?? null);
   const supplierItems = useMemo(() => {
-    const scoped = filterBySupplierTab(sortedProducts, tab).map((product) => productForSupplierTab(product, supplier?.id ?? null));
-    return scoped;
-  }, [sortedProducts, tab, supplier]);
+    const scoped = filterBySupplierTab(sortedProducts, tab).map((product) =>
+      productForSupplierTab(product, supplier?.id ?? null),
+    );
+    return sortCatalogProducts(scoped, lang);
+  }, [sortedProducts, tab, supplier, lang]);
 
   const categoryLabels = useMemo(
     () => ({ all: t("category_all"), uncategorized: t("category_none"), unnamed: t("category_unnamed") }),
@@ -138,8 +143,8 @@ export function OrderList({ initialTab }: Props) {
     [visibleItems, lang, categoryLabels],
   );
   const allVisible = useMemo(
-    () => filterByCategory(visibleItems.filter(matchesSearch), category),
-    [visibleItems, matchesSearch, category],
+    () => sortCatalogProducts(filterByCategory(visibleItems.filter(matchesSearch), category), lang),
+    [visibleItems, matchesSearch, category, lang],
   );
 
   useEffect(() => {

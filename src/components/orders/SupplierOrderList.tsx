@@ -16,6 +16,7 @@ import {
   reducePlaceDialog,
   selectionDraftLines,
   shouldPlaceAfterDialog,
+  sortCatalogProducts,
   supplierPrintPdfInput,
   type PlaceDialogPhase,
   type SelectionMap,
@@ -82,7 +83,7 @@ export function SupplierOrderList({
   category = ALL_CATEGORY_TAB,
   resetNonce,
 }: Props) {
-  const { t, publicAccess, email, displayName } = useOrders();
+  const { t, lang, publicAccess, email, displayName } = useOrders();
   const router = useRouter();
   const [draft, setDraft] = useState<OrderDraft | null>(null);
   const [warehouseId, setWarehouseId] = useState(defaultWarehouseId ?? "");
@@ -263,7 +264,10 @@ export function SupplierOrderList({
     [search, supplier.name],
   );
 
-  const visible = filterByCategory(products.filter(matchesSearch), category);
+  const visible = useMemo(
+    () => sortCatalogProducts(filterByCategory(products.filter(matchesSearch), category), lang),
+    [products, matchesSearch, category, lang],
+  );
 
   const setQty = (product: OrderProduct, qty: string) => {
     const current = selection[product.id] ?? { packId: defaultPackId(product), qty: "", looseQty: "" };
