@@ -108,17 +108,29 @@ function formatBalance(
   const qty = Number(value) || 0;
   const rounded = Math.round(qty * 1000) / 1000;
   if (item && isIngredientPurchase(item) && item.purchaseQtyBase) {
-    const split = splitPackAndLoose(rounded, item.purchaseQtyBase);
-    const packWord = ingredientPackWord(item, lang);
     const unit = item.purchaseUnit || item.baseUnit || "";
-    const parts =
-      split.packs > 0 && split.loose > 0
-        ? `${split.packs} ${packWord} + ${fmtQty(split.loose)} ${unit}`
-        : split.packs > 0
-          ? `${split.packs} ${packWord}`
-          : split.loose > 0
-            ? `${fmtQty(split.loose)} ${unit}`
-            : `0 ${packWord}`;
+    const packWord = ingredientPackWord(item, lang);
+    let parts: string;
+    if (ingredientHasBag(item) && item.bagQtyBase) {
+      const bagSplit = splitPackAndLoose(rounded, item.bagQtyBase);
+      const piece = item.purchaseQtyBase;
+      const loosePcs =
+        bagSplit.loose > 0 ? Math.round((bagSplit.loose / piece) * 1000) / 1000 : 0;
+      const bits: string[] = [];
+      if (bagSplit.packs > 0) bits.push(`${bagSplit.packs} ${packWord}`);
+      if (loosePcs > 0) bits.push(`${fmtQty(loosePcs)} ${pcsLabel}`);
+      parts = bits.length ? bits.join(" + ") : `0 ${packWord}`;
+    } else {
+      const split = splitPackAndLoose(rounded, item.purchaseQtyBase);
+      parts =
+        split.packs > 0 && split.loose > 0
+          ? `${split.packs} ${packWord} + ${fmtQty(split.loose)} ${unit}`
+          : split.packs > 0
+            ? `${split.packs} ${packWord}`
+            : split.loose > 0
+              ? `${fmtQty(split.loose)} ${unit}`
+              : `0 ${packWord}`;
+    }
     if (compact) return parts;
     return `${fmtQty(rounded)} ${unit} · ${parts}`;
   }
@@ -129,8 +141,39 @@ function isIngredientPurchase(item: StaffStockItem): boolean {
   return item.productType !== "semi_finished" && Boolean(item.purchaseQtyBase && item.purchaseQtyBase > 0);
 }
 
+function ingredientHasBag(item: StaffStockItem): boolean {
+  return Boolean(item.bagQtyBase && item.bagQtyBase > 0 && item.purchaseQtyBase && item.purchaseQtyBase > 0);
+}
+
 function ingredientPackWord(item: StaffStockItem, lang: string): string {
+  if (ingredientHasBag(item)) return localizePackType(item.bagType || "bag", lang);
   return localizePackType(item.purchasePackLabel || "pack", lang);
+}
+
+function ingredientPackRule(item: StaffStockItem, lang: string, pcsLabel: string): string {
+  const piece = item.purchaseQtyBase!;
+  const unit = item.purchaseUnit || item.baseUnit || "";
+  if (ingredientHasBag(item)) {
+    const bag = item.bagQtyBase!;
+    const pcsInBag = Math.round((bag / piece) * 1000) / 1000;
+    const packWord = ingredientPackWord(item, lang);
+    if (Math.abs(pcsInBag - Math.round(pcsInBag)) < 1e-6 && pcsInBag >= 1) {
+      return `1 ${packWord} = ${fmtQty(piece)} ${unit} · ${fmtQty(Math.round(pcsInBag))} ${pcsLabel} → 1 ${packWord} = ${fmtQty(bag)} ${unit}`;
+    }
+    return `1 ${packWord} = ${fmtQty(bag)} ${unit} · 1 ${pcsLabel} = ${fmtQty(piece)} ${unit}`;
+  }
+  return `1 ${ingredientPackWord(item, lang)} = ${fmtQty(piece)} ${unit}`;
+}
+
+function ingredientLineQty(item: StaffStockItem, packsRaw: string, looseRaw: string): number {
+  const packs = parseLooseNumber(packsRaw || "0") || 0;
+  const loose = parseLooseNumber(looseRaw || "0") || 0;
+  const piece = item.purchaseQtyBase || 0;
+  if (ingredientHasBag(item)) {
+    const bag = item.bagQtyBase || 0;
+    return Math.round((packs * bag + loose * piece) * 1000) / 1000;
+  }
+  return Math.round((packs * piece + loose) * 1000) / 1000;
 }
 
 function parseLooseNumber(raw: string): number {
@@ -191,6 +234,9 @@ export function PrepStockPage() {
           purchasePackLabel: item.purchasePackLabel || undefined,
           purchaseQtyBase: item.purchaseQtyBase && item.purchaseQtyBase > 0 ? item.purchaseQtyBase : undefined,
           purchaseUnit: item.purchaseUnit || undefined,
+          bagType: item.bagType || undefined,
+          bagQtyBase: item.bagQtyBase && item.bagQtyBase > 0 ? item.bagQtyBase : undefined,
+          bagUnit: item.bagUnit || undefined,
         })),
       );
     } catch (err) {
@@ -252,9 +298,19 @@ export function PrepStockPage() {
       setDialogLoosePcs("");
       setDialogQty("");
     } else if (isIngredientPurchase(item) && mode === "set" && initial != null && item.purchaseQtyBase) {
-      const split = splitPackAndLoose(initial, item.purchaseQtyBase);
-      setDialogPacks(split.packs ? String(split.packs) : "");
-      setDialogLoosePcs(split.loose ? String(split.loose) : "");
+      if (ingredientHasBag(item) && item.bagQtyBase) {
+        const bagSplit = splitPackAndLoose(initial, item.bagQtyBase);
+        const loosePcs =
+          bagSplit.loose > 0
+            ? Math.round((bagSplit.loose / item.purchaseQtyBase) * 1000) / 1000
+            : 0;
+        setDialogPacks(bagSplit.packs ? String(bagSplit.packs) : "");
+        setDialogLoosePcs(loosePcs ? String(loosePcs) : "");
+      } else {
+        const split = splitPackAndLoose(initial, item.purchaseQtyBase);
+        setDialogPacks(split.packs ? String(split.packs) : "");
+        setDialogLoosePcs(split.loose ? String(split.loose) : "");
+      }
       setDialogQty("");
     } else if (isIngredientPurchase(item)) {
       setDialogPacks("");
@@ -286,7 +342,7 @@ export function PrepStockPage() {
         window.alert(t("prep_stock_qty_invalid"));
         return;
       }
-      qty = Math.round((packs * dialog.item.purchaseQtyBase + loose) * 1000) / 1000;
+      qty = ingredientLineQty(dialog.item, dialogPacks, dialogLoosePcs);
     } else {
       qty = parseLooseNumber(dialogQty);
     }
@@ -558,8 +614,7 @@ export function PrepStockPage() {
                 </p>
               ) : isIngredientPurchase(item) ? (
                 <p className="orders-prepStockMoveHint orders-packHintStrong">
-                  1 {ingredientPackWord(item, lang)} = {fmtQty(item.purchaseQtyBase!)}{" "}
-                  {item.purchaseUnit || item.baseUnit || ""}
+                  {ingredientPackRule(item, lang, pcsLabel)}
                 </p>
               ) : null}
               <p className="orders-prepStockMoveHint">{t("prep_stock_move_hint_v2")}</p>
@@ -687,8 +742,7 @@ export function PrepStockPage() {
             ) : isIngredientPurchase(dialog.item) ? (
               <>
                 <p className="orders-prepStockModalHint orders-packHintStrong">
-                  1 {ingredientPackWord(dialog.item, lang)} = {fmtQty(dialog.item.purchaseQtyBase!)}{" "}
-                  {dialog.item.purchaseUnit || dialog.item.baseUnit || ""}
+                  {ingredientPackRule(dialog.item, lang, pcsLabel)}
                 </p>
                 <label>
                   <span>{ingredientPackWord(dialog.item, lang)}</span>
@@ -704,9 +758,11 @@ export function PrepStockPage() {
                 </label>
                 <label>
                   <span>
-                    {t("order_packing_loose", {
-                      unit: dialog.item.purchaseUnit || dialog.item.baseUnit || "kg",
-                    })}
+                    {ingredientHasBag(dialog.item)
+                      ? t("prep_stock_pcs")
+                      : t("order_packing_loose", {
+                          unit: dialog.item.purchaseUnit || dialog.item.baseUnit || "kg",
+                        })}
                   </span>
                   <input
                     inputMode="decimal"
@@ -719,13 +775,7 @@ export function PrepStockPage() {
                 </label>
                 <p className="orders-prepStockModalHint orders-packHintStrong">
                   {t("prep_stock_total")}:{" "}
-                  {fmtQty(
-                    Math.round(
-                      ((parseLooseNumber(dialogPacks || "0") || 0) * (dialog.item.purchaseQtyBase || 0) +
-                        (parseLooseNumber(dialogLoosePcs || "0") || 0)) *
-                        1000,
-                    ) / 1000,
-                  )}{" "}
+                  {fmtQty(ingredientLineQty(dialog.item, dialogPacks, dialogLoosePcs))}{" "}
                   {dialog.item.purchaseUnit || dialog.item.baseUnit || ""}
                 </p>
               </>

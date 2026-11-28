@@ -24,11 +24,15 @@ export type StaffStockItem = {
   productType?: string;
   /** Base stock unit (kg / pcs / …). */
   baseUnit?: string;
-  /** Ingredient purchase pack label, e.g. Pack (1 kg). */
+  /** Ingredient purchase pack label, e.g. Pack (500 g). */
   purchasePackLabel?: string;
-  /** Ingredient: kg/l/pcs in one purchase pack. */
+  /** Ingredient: kg/l/pcs in one purchase piece/pack (Hotdog = 0.5). */
   purchaseQtyBase?: number;
   purchaseUnit?: string;
+  /** Ingredient bag from order_pack (Hotdog: type bag, 5 kg). */
+  bagType?: string;
+  bagQtyBase?: number;
+  bagUnit?: string;
   /**
    * Weight of 1 piece in grams. Later from ERP product; Prep Stock TOTAL shows
    * unitWeightGrams × total pieces. Stub 0 until ERP weight is wired.

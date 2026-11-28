@@ -25,10 +25,14 @@ export type PrepStockCatalogItemRow = {
   packSize?: number | null;
   /** ERP order_pack_type (bag / pack / …). */
   packType?: string | null;
-  /** Ingredient purchase pack from erp_product_packs. */
+  /** Ingredient purchase piece/pack from erp_product_packs (Hotdog 0.5 kg). */
   purchasePackLabel?: string | null;
   purchaseQtyBase?: number | null;
   purchaseUnit?: string | null;
+  /** Ingredient bag from order_pack_* (Hotdog 5 kg). */
+  bagType?: string | null;
+  bagQtyBase?: number | null;
+  bagUnit?: string | null;
   /** ERP staff_stock_alert_qty — red on Share PDF when qty ≤ this. */
   stockAlertAtOrBelow?: number | null;
   sortOrder: number;
@@ -181,6 +185,18 @@ function catalogItemsOf(data: unknown): PrepStockCatalogItemRow[] {
           productType === "semi_finished"
             ? null
             : String(r.purchaseUnit ?? r.purchase_unit ?? "").trim() || null,
+        bagType:
+          productType === "semi_finished"
+            ? null
+            : String(r.bagType ?? r.bag_type ?? "").trim() || null,
+        bagQtyBase: (() => {
+          const raw = Number(r.bagQtyBase ?? r.bag_qty_base);
+          return productType !== "semi_finished" && Number.isFinite(raw) && raw > 0 ? raw : null;
+        })(),
+        bagUnit:
+          productType === "semi_finished"
+            ? null
+            : String(r.bagUnit ?? r.bag_unit ?? "").trim() || null,
         stockAlertAtOrBelow:
           Number.isFinite(alertRaw) && alertRaw >= 0 ? alertRaw : null,
         sortOrder: Number(r.sortOrder ?? r.sort_order ?? 0) || 0,

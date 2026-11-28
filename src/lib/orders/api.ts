@@ -239,15 +239,45 @@ function warehouseOf(raw: Json): OrderWarehouse {
   };
 }
 
+/** Pack (500 g) / 500g → 0.5 when qty_base is missing (never silently become 1 kg). */
+function qtyBaseFromPackLabel(label: string, unit: string): number | null {
+  const text = label.replace(/\s+/g, " ").trim();
+  if (!text) return null;
+  const match = text.match(/(\d+(?:[.,]\d+)?)\s*(kg|g|gr|l|ml)\b/i);
+  if (!match) return null;
+  const qty = parseQty(match[1]);
+  if (!(qty > 0)) return null;
+  const from = match[2].toLowerCase();
+  const to = (unit || "").toLowerCase();
+  const mass: Record<string, number> = { kg: 1, g: 0.001, gr: 0.001 };
+  const vol: Record<string, number> = { l: 1, ml: 0.001 };
+  if (to && mass[from] != null && mass[to] != null) {
+    return Math.round(((qty * mass[from]) / mass[to]) * 1000) / 1000;
+  }
+  if (to && vol[from] != null && vol[to] != null) {
+    return Math.round(((qty * vol[from]) / vol[to]) * 1000) / 1000;
+  }
+  if (!to || from === to) return Math.round(qty * 1000) / 1000;
+  if (to === "kg" && (from === "g" || from === "gr")) return Math.round(qty * 0.001 * 1000) / 1000;
+  if (to === "l" && from === "ml") return Math.round(qty * 0.001 * 1000) / 1000;
+  return Math.round(qty * 1000) / 1000;
+}
+
 function packOf(raw: Json): OrderProductPack {
   const packId = str(pick(raw, "pack_id", "packId", "id"));
+  const label = str(pick(raw, "label", "name", "packLabel", "pack_label"));
+  const unit = str(pick(raw, "unit"));
+  const parsed = optNum(pick(raw, "qty_base", "qtyBase"));
+  const fromLabel = qtyBaseFromPackLabel(label, unit || "kg");
+  // Prefer explicit qty; if missing/zero, read «500 g» from the label — never invent 1 kg.
+  const qty_base = parsed != null && parsed > 0 ? parsed : fromLabel != null && fromLabel > 0 ? fromLabel : 1;
   return {
     id: str(pick(raw, "id"), packId),
     pack_id: packId,
-    label: str(pick(raw, "label", "name", "packLabel", "pack_label")),
+    label,
     nameVn: optStr(pick(raw, "nameVn", "name_vn", "labelVn", "label_vn")),
-    unit: str(pick(raw, "unit")),
-    qty_base: num(pick(raw, "qty_base", "qtyBase")) || 1,
+    unit,
+    qty_base,
     is_default: Boolean(pick(raw, "is_default", "isDefault")),
     code: optStr(pick(raw, "code", "packCode", "pack_code")),
     supplierId: optStr(pick(raw, "supplierId", "supplier_id")),
