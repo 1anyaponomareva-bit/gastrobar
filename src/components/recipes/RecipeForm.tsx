@@ -140,9 +140,11 @@ type RecipeFormProps = {
   onSaved: (data: unknown) => void;
   onCancel: () => void;
   onExpired: () => void;
+  /** From ERP «Категории полуфабрикатов»; dish is always available. */
+  prepCategories?: Array<{ code: string; name: { ru: string; en: string; vn: string } }>;
 };
 
-export function RecipeForm({ initial, t, onSaved, onCancel, onExpired }: RecipeFormProps) {
+export function RecipeForm({ initial, t, onSaved, onCancel, onExpired, prepCategories = [] }: RecipeFormProps) {
   const [draft, setDraft] = useState<FormDraft>(() => toFormDraft(initial));
   const [lang, setLang] = useState<RecipeLang>("ru");
   const [busy, setBusy] = useState(false);
@@ -234,8 +236,21 @@ export function RecipeForm({ initial, t, onSaved, onCancel, onExpired }: RecipeF
             <span>{t("recipes_admin_f_kind")}</span>
             <select value={draft.kind} onChange={(event) => patch({ kind: event.target.value as RecipeKind })}>
               <option value="dish">{t("recipes_tab_dish")}</option>
-              <option value="sauce">{t("recipes_tab_sauce")}</option>
-              <option value="prep">{t("recipes_tab_prep")}</option>
+              {prepCategories.length ? (
+                prepCategories.map((cat) => (
+                  <option key={cat.code} value={cat.code}>
+                    {cat.name.ru || cat.name.en || cat.name.vn || cat.code}
+                  </option>
+                ))
+              ) : (
+                <>
+                  <option value="sauce">{t("recipes_tab_sauce")}</option>
+                  <option value="prep">{t("recipes_tab_prep")}</option>
+                </>
+              )}
+              {!prepCategories.some((cat) => cat.code === draft.kind) && draft.kind !== "dish" ? (
+                <option value={draft.kind}>{draft.kind}</option>
+              ) : null}
             </select>
           </label>
           <label>

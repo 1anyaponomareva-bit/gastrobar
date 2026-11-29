@@ -349,15 +349,20 @@ export function staffRecipeForErpProduct(
   product: ErpProduct,
   recipes: ErpRecipe[],
   catalog: ErpProduct[],
+  prepTabs?: Array<{ code: string; name_en: string; name_vn: string; name_ru: string }>,
 ): Recipe {
   const recipe = publishedPrepRecipe(recipes, product.id) ?? emptyRecipeForProduct(product);
-  return staffRecipeFromPrep(prepPublishFromSaved(product, recipe, catalog));
+  return staffRecipeFromPrep(prepPublishFromSaved(product, recipe, catalog, prepTabs));
 }
 
-export function staffCardsFromErpPreps(products: ErpProduct[], recipes: ErpRecipe[]): Recipe[] {
+export function staffCardsFromErpPreps(
+  products: ErpProduct[],
+  recipes: ErpRecipe[],
+  prepTabs?: Array<{ code: string; name_en: string; name_vn: string; name_ru: string }>,
+): Recipe[] {
   return products
     .filter((product) => !product.archived_at && product.type === "semi_finished")
-    .map((product) => staffRecipeForErpProduct(product, recipes, products));
+    .map((product) => staffRecipeForErpProduct(product, recipes, products, prepTabs));
 }
 
 /** Insert/update ERP prep cards in the staff JSON. Built-in recipes stay as they are. */
@@ -412,15 +417,33 @@ export function upsertStaffRecipe(
   };
 }
 
+function kindLabelFromPrepTabs(
+  kind: string,
+  prepTabs?: Array<{ code: string; name_en: string; name_vn: string; name_ru: string }>,
+): { ru: string; en: string; vn: string } {
+  const code = String(kind || "prep").trim().toLowerCase();
+  const tab = (prepTabs ?? []).find((row) => String(row.code || "").trim().toLowerCase() === code);
+  if (tab) {
+    return {
+      en: tab.name_en || code,
+      ru: tab.name_ru || tab.name_en || code,
+      vn: tab.name_vn || tab.name_en || code,
+    };
+  }
+  return prepKindTitle(code);
+}
+
 export function prepPublishFromSaved(
   product: ErpProduct,
   recipe: ErpRecipe,
   catalog: ErpProduct[],
+  prepTabs?: Array<{ code: string; name_en: string; name_vn: string; name_ru: string }>,
 ): PrepPublishInput {
+  const kind = recipe.kind === "dish" ? "sauce" : String(recipe.kind || "prep");
   return {
     product,
-    kind: recipe.kind === "dish" ? "sauce" : String(recipe.kind || "prep"),
-    kindLabel: prepKindTitle(String(recipe.kind || "prep")),
+    kind,
+    kindLabel: kindLabelFromPrepTabs(kind, prepTabs),
     cardNo: recipe.card_no ?? "",
     cardDate: (recipe.card_date ?? "").slice(0, 10),
     cardRevision: recipe.card_revision ?? undefined,
@@ -436,8 +459,7 @@ export function prepPublishFromSaved(
       net_qty: line.net_qty ?? null,
       methods: line.methods ?? [],
       parts: (line.parts ?? []).map((part) => ({ name: part.name, grams: part.grams })),
-      is_main: Boolean(line.is_main),
-      raw_name: line.raw_name,
+      is_main: Boolean(line.is_main),      raw_name: line.raw_name,
     })),
     catalog,
     steps: parseRecipeInstructions(recipeInstructionSource(recipe)),

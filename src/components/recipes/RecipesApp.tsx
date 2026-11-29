@@ -21,7 +21,12 @@ import {
 import { getAssetUrl } from "@/lib/appVersion";
 import { translate } from "@/lib/i18n";
 import { findRecipeByCard, recipeCardFromLocation, writeRecipeCardToUrl } from "@/lib/recipes/cardUrl";
-import { recipeCategoryBadge, recipeSectionLabel, recipeSectionTabs } from "@/lib/recipes/recipeTabs";
+import {
+  recipeCategoryBadge,
+  recipeSectionLabel,
+  recipeSectionTabs,
+  type RecipePrepCategory,
+} from "@/lib/recipes/recipeTabs";
 import { toStaffAppLang } from "@/lib/staffInventoryI18n";
 import { useTranslation } from "@/lib/useTranslation";
 import "@/components/staff/staff-inventory.css";
@@ -105,6 +110,7 @@ export function RecipesApp({ initialCard = null }: { initialCard?: string | null
   const [hydrated, setHydrated] = useState(false);
   const [overrides, setOverrides] = useState<RecipeOverrides | null>(null);
   const [stored, setStored] = useState<StoredRecipes | null>(null);
+  const [prepCategories, setPrepCategories] = useState<RecipePrepCategory[]>([]);
 
   useEffect(() => {
     setOpenId(recipeCardFromLocation() ?? initialCard);
@@ -112,10 +118,19 @@ export function RecipesApp({ initialCard = null }: { initialCard?: string | null
 
     fetch("/api/recipes/overrides", { cache: "no-store" })
       .then((response) => (response.ok ? response.json() : null))
-      .then((data: { overrides?: RecipeOverrides; stored?: StoredRecipes | null } | null) => {
-        if (data?.overrides) setOverrides(data.overrides);
-        if (data?.stored) setStored(data.stored);
-      })
+      .then(
+        (
+          data: {
+            overrides?: RecipeOverrides;
+            stored?: StoredRecipes | null;
+            prepCategories?: RecipePrepCategory[];
+          } | null,
+        ) => {
+          if (data?.overrides) setOverrides(data.overrides);
+          if (data?.stored) setStored(data.stored);
+          if (data?.prepCategories) setPrepCategories(data.prepCategories);
+        },
+      )
       .catch(() => {})
       .finally(() => {
         window.clearTimeout(fallback);
@@ -131,7 +146,7 @@ export function RecipesApp({ initialCard = null }: { initialCard?: string | null
     [stored, overrides],
   );
 
-  const sectionTabs = useMemo(() => recipeSectionTabs(recipes), [recipes]);
+  const sectionTabs = useMemo(() => recipeSectionTabs(recipes, prepCategories), [recipes, prepCategories]);
   const opened = openId ? findRecipeByCard(recipes, openId) ?? null : null;
   const openedKind = opened?.kind;
   useEffect(() => {
@@ -193,6 +208,7 @@ export function RecipesApp({ initialCard = null }: { initialCard?: string | null
               recipe={opened}
               lang={recipeLang}
               t={t}
+              prepCategories={prepCategories}
               onBack={() => openRecipe(null)}
             />
           ) : (
@@ -207,7 +223,7 @@ export function RecipesApp({ initialCard = null }: { initialCard?: string | null
                     className={`sectionBtn ${kind === option ? "active" : ""}`}
                     onClick={() => setKind(option)}
                   >
-                    {recipeSectionLabel(option, recipes, recipeLang, t)}
+                    {recipeSectionLabel(option, recipes, recipeLang, t, prepCategories)}
                   </button>
                 ))}
               </div>
@@ -259,6 +275,7 @@ type DetailProps = {
   recipe: Recipe;
   lang: RecipeLang;
   t: (key: string) => string;
+  prepCategories: RecipePrepCategory[];
   onBack: () => void;
 };
 
@@ -271,7 +288,7 @@ function initialScaleInput(base: number, split: boolean) {
   return { big: String(Math.floor(base / 1000)), small: String(Math.round((base % 1000) * 10) / 10) };
 }
 
-function RecipeDetail({ recipe, lang, t, onBack }: DetailProps) {
+function RecipeDetail({ recipe, lang, t, prepCategories, onBack }: DetailProps) {
   const second = secondaryLang(lang);
   const cookingSteps = recipeCookingSteps(recipe);
   const main = mainProducts(recipe);
@@ -304,7 +321,7 @@ function RecipeDetail({ recipe, lang, t, onBack }: DetailProps) {
             <span>{recipeText(recipe.name, second)}</span>
           </div>
           <div className="tcKind">
-            {recipeCategoryBadge(recipe.kind, [recipe], lang, t)}
+            {recipeCategoryBadge(recipe.kind, [recipe], lang, t, prepCategories)}
           </div>
         </div>
         {recipe.meta ? (

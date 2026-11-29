@@ -124,11 +124,16 @@ type EditorProps = {
   onExpired: () => void;
 };
 
-type AdminData = { overrides?: RecipeOverrides; stored?: StoredRecipes | null };
+type AdminData = {
+  overrides?: RecipeOverrides;
+  stored?: StoredRecipes | null;
+  prepCategories?: Array<{ code: string; name: { ru: string; en: string; vn: string } }>;
+};
 
 function AdminEditor({ email, lang, t, onLogout, onExpired }: EditorProps) {
   const [overrides, setOverrides] = useState<RecipeOverrides | null>(null);
   const [stored, setStored] = useState<StoredRecipes | null>(null);
+  const [prepCategories, setPrepCategories] = useState<AdminData["prepCategories"]>([]);
   const [recipeId, setRecipeId] = useState<string | null>(null);
   const [view, setView] = useState<"amounts" | "import" | "form">("amounts");
   const [formRecipe, setFormRecipe] = useState<Recipe | null>(null);
@@ -138,6 +143,7 @@ function AdminEditor({ email, lang, t, onLogout, onExpired }: EditorProps) {
   const applyData = (data: AdminData) => {
     if (data.overrides) setOverrides(data.overrides);
     if (data.stored !== undefined) setStored(data.stored);
+    if (data.prepCategories) setPrepCategories(data.prepCategories);
   };
 
   useEffect(() => {
@@ -146,6 +152,7 @@ function AdminEditor({ email, lang, t, onLogout, onExpired }: EditorProps) {
       .then((data: AdminData) => {
         setOverrides(data.overrides ?? {});
         setStored(data.stored ?? null);
+        setPrepCategories(data.prepCategories ?? []);
       })
       .catch(() => setOverrides({}));
   }, []);
@@ -194,6 +201,7 @@ function AdminEditor({ email, lang, t, onLogout, onExpired }: EditorProps) {
           key={formRecipe.id}
           initial={formRecipe}
           t={t}
+          prepCategories={prepCategories}
           onExpired={onExpired}
           onCancel={() => setView("amounts")}
           onSaved={(data) => {

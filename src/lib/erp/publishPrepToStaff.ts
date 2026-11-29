@@ -30,15 +30,7 @@ export async function publishSavedPrepToStaff(
 ): Promise<string | null> {
   const product = products.find((row) => row.id === recipe.product_id);
   if (!product) return null;
-  const input = prepPublishFromSaved(product, recipe, products);
-  const tab = (prepTabs ?? []).find((row) => row.code === input.kind);
-  if (tab) {
-    input.kindLabel = {
-      en: tab.name_en || input.kind,
-      ru: tab.name_ru || tab.name_en || input.kind,
-      vn: tab.name_vn || tab.name_en || input.kind,
-    };
-  }
+  const input = prepPublishFromSaved(product, recipe, products, prepTabs);
   return writeStaffRecipe(staffRecipeFromPrep(input));
 }
 
@@ -59,7 +51,7 @@ export async function publishProductPrepToStaff(
   if (!product) return null;
   const recipe = publishedPrepRecipe(state.recipes, productId) ?? latestPrepRecipe(state.recipes, productId);
   if (recipe) return publishSavedPrepToStaff(recipe, state.products, state.prepTabs);
-  return writeStaffRecipe(staffRecipeForErpProduct(product, state.recipes, state.products));
+  return writeStaffRecipe(staffRecipeForErpProduct(product, state.recipes, state.products, state.prepTabs));
 }
 
 async function writeStaffRecipe(mapped: ReturnType<typeof staffRecipeFromPrep>): Promise<string | null> {
@@ -93,8 +85,9 @@ export async function applyErpPrepsToStoredRecipes(
   stored: StoredRecipes,
   products: ErpProduct[],
   recipes: ErpRecipe[],
+  prepTabs?: ErpState["prepTabs"],
 ): Promise<StoredRecipes> {
-  const next = mergeErpPrepsIntoStored(stored, staffCardsFromErpPreps(products, recipes));
+  const next = mergeErpPrepsIntoStored(stored, staffCardsFromErpPreps(products, recipes, prepTabs));
   if (erpLocalMode()) return next;
   try {
     if (JSON.stringify(erpLinkedSlice(stored)) !== JSON.stringify(erpLinkedSlice(next))) {
