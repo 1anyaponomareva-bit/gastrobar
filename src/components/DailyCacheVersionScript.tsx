@@ -8,7 +8,7 @@ import Script from "next/script";
 const DAILY_CACHE_BUST = `(function(){
   /* Append stamp when a same-day UI must reach phones with sticky Cache Storage. */
   /* Nha Trang calendar day (UTC+7), not device/UTC midnight. */
-  var v = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10) + "-preps-filters";
+  var v = new Date(Date.now() + 7 * 60 * 60 * 1000).toISOString().slice(0, 10) + "-proc-multi-out";
   var key = "gastrobar_app_version";
   var bustOnce = "gastrobar_version_bust_pending";
   try {

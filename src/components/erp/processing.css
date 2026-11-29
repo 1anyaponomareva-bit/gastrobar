@@ -16,6 +16,62 @@
   vertical-align: middle;
 }
 
+.erpProcSectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.erpProcSectionHead h2 {
+  margin: 0;
+}
+
+.erpProcAlloc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.erpProcAlloc select {
+  min-width: 10rem;
+}
+
+.erpProcShare {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: flex-end;
+}
+
+.erpProcShare input {
+  width: 5.5rem;
+  text-align: right;
+}
+
+.erpProcWasteGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 12px;
+}
+
+.erpProcWasteGrid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--erp-soft);
+  border-radius: 10px;
+}
+
+.erpProcWasteGrid b {
+  font-size: 15px;
+}
+
 .erpProcWhen {
   display: flex;
   flex-wrap: wrap;

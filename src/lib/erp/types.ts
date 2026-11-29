@@ -518,6 +518,13 @@ export type ErpDocumentLine = {
   line_no?: number;
   product_id: string;
   qty: number;
+  /**
+   * Production only: input (consumed) vs output (received).
+   * Missing / null treated as input for backward compatibility.
+   */
+  line_kind?: "input" | "output" | string | null;
+  /** Production output: share of total input cost (0–100). Sum of outputs should be 100. */
+  cost_share_pct?: number | null;
   /** Count only. false / missing fact_qty = not counted; 0 qty with counted=true is an explicit zero. */
   counted?: boolean;
   fact_qty?: number | null;
@@ -598,6 +605,11 @@ export type ErpDocument = {
   output_qty?: number | null;
   output_pieces?: number | null;
   output_weight_kg?: number | null;
+  /** Production: mass-based or manual cost split across multiple outputs. */
+  cost_alloc_mode?: "mass" | "manual" | string | null;
+  /** Production waste mass in kg when mass balance applies; optional free entry otherwise. */
+  waste_qty?: number | null;
+  waste_reason?: string | null;
   batch_no?: string | null;
   expires_at?: string | null;
   responsible?: string | null;
