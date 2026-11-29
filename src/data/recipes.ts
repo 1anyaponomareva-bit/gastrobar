@@ -2,7 +2,8 @@ export type RecipeLang = "ru" | "en" | "vn";
 
 export type LocalizedText = Record<RecipeLang, string>;
 
-export type RecipeKind = "dish" | "prep";
+/** dish = guest dishes; prep/sauce/custom = prep-card tabs shown in Recipes. */
+export type RecipeKind = string;
 
 export type RecipeIngredient = {
   name: LocalizedText;
@@ -40,6 +41,8 @@ export type RecipeStorageRule = {
 export type Recipe = {
   id: string;
   kind: RecipeKind;
+  /** Display name for custom prep tabs (sauce/prep/dish use i18n). */
+  kindLabel?: LocalizedText;
   /** Set when this staff card was published from an ERP prep. Existing catalog cards omit it. */
   erpProductId?: string;
   name: LocalizedText;

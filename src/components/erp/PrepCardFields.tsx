@@ -144,10 +144,32 @@ export function PrepCoverField({
   );
 }
 
-export type PrepCardKind = "sauce" | "prep";
+export type PrepCardKind = string;
+
+export type PrepTabOption = {
+  code: string;
+  name_en: string;
+  name_vn?: string;
+  name_ru?: string;
+};
+
+const CREATE_TAB = "__create_tab__";
+
+const DEFAULT_PREP_TABS: PrepTabOption[] = [
+  { code: "sauce", name_en: "Sauces", name_vn: "Sốt", name_ru: "Соусы" },
+  { code: "prep", name_en: "Semi-finished", name_vn: "Bán thành phẩm", name_ru: "Полуфабрикаты" },
+];
+
+function tabOptionLabel(tab: PrepTabOption): string {
+  const lang = erpLang();
+  if (lang === "ru") return tab.name_ru || tab.name_en || tab.code;
+  if (lang === "vn") return tab.name_vn || tab.name_en || tab.code;
+  return tab.name_en || tab.name_ru || tab.code;
+}
 
 export function PrepCardHeader({
   kind,
+  tabs,
   nameEn,
   nameVn,
   names,
@@ -156,6 +178,7 @@ export function PrepCardHeader({
   photo,
   readOnly,
   onKind,
+  onCreateTab,
   onNameEn,
   onNameVn,
   onNames,
@@ -164,6 +187,7 @@ export function PrepCardHeader({
   onPhoto,
 }: {
   kind: PrepCardKind;
+  tabs?: PrepTabOption[];
   nameEn: string;
   nameVn: string;
   names: Record<string, string>;
@@ -172,6 +196,7 @@ export function PrepCardHeader({
   photo: string;
   readOnly: boolean;
   onKind: (value: PrepCardKind) => void;
+  onCreateTab?: () => void | Promise<void>;
   onNameEn: (value: string) => void;
   onNameVn: (value: string) => void;
   onNames: (value: Record<string, string>) => void;
@@ -179,19 +204,47 @@ export function PrepCardHeader({
   onCardDate: (value: string) => void;
   onPhoto: (value: string) => void;
 }) {
+  const options = (() => {
+    const list = [...(tabs?.length ? tabs : DEFAULT_PREP_TABS)];
+    if (kind && !list.some((tab) => tab.code === kind)) {
+      list.push({ code: kind, name_en: kind, name_ru: kind, name_vn: kind });
+    }
+    return list;
+  })();
+
   return (
     <div className="erpCard erpPrepHeader">
       <PrepCoverField url={photo} onChange={onPhoto} />
       <div className="erpGrid">
-        <Field label={T("Вкладка", "Tab", "Mục")}>
+        <Field
+          label={T("Вкладка", "Tab", "Mục")}
+          hint={T(
+            "Категория в Recipes: Соусы, Полуфабрикаты или своя.",
+            "Recipes section: Sauces, Semi-finished, or your own.",
+            "Mục trong Recipes: Sốt, Bán thành phẩm, hoặc mục riêng.",
+          )}
+        >
           <select
-            value={kind}
+            value={kind || "prep"}
             disabled={readOnly}
             data-testid="prep-kind"
-            onChange={(event) => onKind(event.target.value === "sauce" ? "sauce" : "prep")}
+            onChange={(event) => {
+              const value = event.target.value;
+              if (value === CREATE_TAB) {
+                void onCreateTab?.();
+                return;
+              }
+              onKind(value);
+            }}
           >
-            <option value="sauce">{T("Соусы", "Sauces", "Sốt")}</option>
-            <option value="prep">{T("Полуфабрикаты", "Semi-finished", "Bán thành phẩm")}</option>
+            {options.map((tab) => (
+              <option key={tab.code} value={tab.code}>
+                {tabOptionLabel(tab)}
+              </option>
+            ))}
+            {!readOnly && onCreateTab ? (
+              <option value={CREATE_TAB}>+ {T("Создать категорию…", "Create category…", "Tạo mục…")}</option>
+            ) : null}
           </select>
         </Field>
       </div>

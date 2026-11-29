@@ -234,6 +234,7 @@ export function RecipeForm({ initial, t, onSaved, onCancel, onExpired }: RecipeF
             <span>{t("recipes_admin_f_kind")}</span>
             <select value={draft.kind} onChange={(event) => patch({ kind: event.target.value as RecipeKind })}>
               <option value="dish">{t("recipes_tab_dish")}</option>
+              <option value="sauce">{t("recipes_tab_sauce")}</option>
               <option value="prep">{t("recipes_tab_prep")}</option>
             </select>
           </label>

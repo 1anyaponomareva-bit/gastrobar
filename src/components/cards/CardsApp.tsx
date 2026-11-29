@@ -20,6 +20,7 @@ import {
 import { getAssetUrl } from "@/lib/appVersion";
 import { translate } from "@/lib/i18n";
 import { findRecipeByCard, recipeCardFromLocation, writeRecipeCardToUrl } from "@/lib/recipes/cardUrl";
+import { recipeCategoryBadge, recipeSectionLabel, recipeSectionTabs } from "@/lib/recipes/recipeTabs";
 import { toStaffAppLang } from "@/lib/staffInventoryI18n";
 import { useTranslation } from "@/lib/useTranslation";
 import { CardsChrome, CardsLoading } from "./CardsChrome";
@@ -128,11 +129,15 @@ export function CardsApp({ initialCard = null }: { initialCard?: string | null }
     [stored, overrides],
   );
 
+  const sectionTabs = useMemo(() => recipeSectionTabs(recipes), [recipes]);
   const opened = openId ? findRecipeByCard(recipes, openId) ?? null : null;
   const openedKind = opened?.kind;
   useEffect(() => {
     if (openedKind) setKind(openedKind);
   }, [openedKind]);
+  useEffect(() => {
+    if (!sectionTabs.includes(kind) && sectionTabs[0]) setKind(sectionTabs[0]);
+  }, [sectionTabs, kind]);
 
   const visible = useMemo(() => {
     const query = search.toLowerCase().trim();
@@ -161,7 +166,7 @@ export function CardsApp({ initialCard = null }: { initialCard?: string | null }
       ) : (
         <>
           <nav className="orders-tabs" aria-label="Sections">
-            {(["dish", "prep"] as const).map((option) => (
+            {sectionTabs.map((option) => (
               <button
                 key={option}
                 type="button"
@@ -170,7 +175,7 @@ export function CardsApp({ initialCard = null }: { initialCard?: string | null }
                 className={`orders-tab ${kind === option ? "active" : ""}`}
                 onClick={() => setKind(option)}
               >
-                {t(option === "dish" ? "recipes_tab_dish" : "recipes_tab_prep")}
+                {recipeSectionLabel(option, recipes, recipeLang, t)}
               </button>
             ))}
           </nav>
@@ -258,7 +263,7 @@ function RecipeDetail({ recipe, lang, t, onBack }: DetailProps) {
             <span>{recipeText(recipe.name, second)}</span>
           </div>
           <div className="tcKind">
-            {t(recipe.kind === "dish" ? "recipes_category_dish" : "recipes_category_prep")}
+            {recipeCategoryBadge(recipe.kind, [recipe], lang, t)}
           </div>
         </div>
         {recipe.meta ? (

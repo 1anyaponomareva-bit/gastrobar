@@ -23,29 +23,42 @@ export function latestPrepRecipe(recipes: ErpRecipe[] | undefined, productId: st
   return list.find((recipe) => recipe.status === "draft") ?? list.find((recipe) => recipe.status === "active") ?? [...list].sort((a, b) => b.version - a.version)[0];
 }
 
-export async function publishSavedPrepToStaff(recipe: ErpRecipe, products: ErpProduct[]): Promise<string | null> {
+export async function publishSavedPrepToStaff(
+  recipe: ErpRecipe,
+  products: ErpProduct[],
+  prepTabs?: ErpState["prepTabs"],
+): Promise<string | null> {
   const product = products.find((row) => row.id === recipe.product_id);
   if (!product) return null;
-  return writeStaffRecipe(staffRecipeFromPrep(prepPublishFromSaved(product, recipe, products)));
+  const input = prepPublishFromSaved(product, recipe, products);
+  const tab = (prepTabs ?? []).find((row) => row.code === input.kind);
+  if (tab) {
+    input.kindLabel = {
+      en: tab.name_en || input.kind,
+      ru: tab.name_ru || tab.name_en || input.kind,
+      vn: tab.name_vn || tab.name_en || input.kind,
+    };
+  }
+  return writeStaffRecipe(staffRecipeFromPrep(input));
 }
 
 export async function publishPrepStateToStaff(
   recipeId: string,
-  state: Pick<ErpState, "recipes" | "products">,
+  state: Pick<ErpState, "recipes" | "products" | "prepTabs">,
 ): Promise<string | null> {
   const recipe = recipeById(state.recipes, recipeId);
   if (!recipe) return null;
-  return publishSavedPrepToStaff(recipe, state.products);
+  return publishSavedPrepToStaff(recipe, state.products, state.prepTabs);
 }
 
 export async function publishProductPrepToStaff(
   productId: string,
-  state: Pick<ErpState, "recipes" | "products">,
+  state: Pick<ErpState, "recipes" | "products" | "prepTabs">,
 ): Promise<string | null> {
   const product = state.products.find((row) => row.id === productId);
   if (!product) return null;
   const recipe = publishedPrepRecipe(state.recipes, productId) ?? latestPrepRecipe(state.recipes, productId);
-  if (recipe) return publishSavedPrepToStaff(recipe, state.products);
+  if (recipe) return publishSavedPrepToStaff(recipe, state.products, state.prepTabs);
   return writeStaffRecipe(staffRecipeForErpProduct(product, state.recipes, state.products));
 }
 

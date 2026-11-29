@@ -11,6 +11,7 @@ import type {
   ErpDish,
   ErpDocument,
   ErpLocation,
+  ErpPrepTab,
   ErpProductCostQuote,
   ErpRecipe,
   ErpRecipeLine,
@@ -36,6 +37,7 @@ export const ALL_PARTS: StatePart[] = [
   "stock",
   "recipes",
   "dishes",
+  "prepTabs",
   "writeoffReasons",
   "costSources",
   "financeAccounts",
@@ -167,6 +169,18 @@ async function loadPart(part: StatePart): Promise<unknown> {
       return check(await db.from("erp_stock").select("*").limit(20000));
     case "writeoffReasons":
       return check(await db.from("erp_writeoff_reasons").select("*").order("sort"));
+    case "prepTabs": {
+      const result = await db.from("erp_prep_tabs").select("*").is("archived_at", null).order("sort").order("code");
+      if (result.error) {
+        const code = result.error.code ?? "";
+        const message = result.error.message ?? "";
+        if (["PGRST205", "PGRST202", "42P01", "42883"].includes(code) || /does not exist|could not find/i.test(message)) {
+          return [] as ErpPrepTab[];
+        }
+        check(result);
+      }
+      return (result.data ?? []) as ErpPrepTab[];
+    }
     case "recipes": {
       const [recipes, lines] = await Promise.all([
         db.from("erp_recipes").select("*").order("version"),
@@ -435,6 +449,9 @@ export async function loadState(parts: StatePart[] = ALL_PARTS): Promise<Partial
     }
     if (parts.includes("taxRates") && batched.taxRates === undefined) {
       batched.taxRates = (await loadPart("taxRates")) as ErpTaxRate[];
+    }
+    if (parts.includes("prepTabs") && batched.prepTabs === undefined) {
+      batched.prepTabs = (await loadPart("prepTabs")) as ErpPrepTab[];
     }
     const financeParts = [
       "financeAccounts",

@@ -368,38 +368,46 @@ export async function POST(request: Request) {
         const recipe = object(a.recipe, "recipe");
         const id = await rpc<string>("erp_save_recipe", { p: recipe, p_actor: actor });
         await timing.time("db", applyTypedLineNets("erp_recipe_lines", "recipe_id", id, recipe));
-        const data = await fresh(["recipes", "products"]);
+        const data = await fresh(["recipes", "products", "prepTabs"]);
         const recipesCardId = await publishPrepStateToStaff(id, {
           recipes: data.recipes ?? [],
           products: data.products ?? [],
+          prepTabs: data.prepTabs ?? [],
         });
         return timing.json({
           id,
           recipesCardId,
-          patch: { recipes: data.recipes, products: data.products },
+          patch: { recipes: data.recipes, products: data.products, prepTabs: data.prepTabs },
         });
       }
       case "activateRecipe": {
         const id = uuid(a.id);
         await rpc("erp_activate_recipe", { p_id: id, p_actor: actor });
-        const data = await fresh(["recipes", "products"]);
+        const data = await fresh(["recipes", "products", "prepTabs"]);
         const recipesCardId = await publishPrepStateToStaff(id, {
           recipes: data.recipes ?? [],
           products: data.products ?? [],
+          prepTabs: data.prepTabs ?? [],
         });
         return timing.json({
           ok: true,
           recipesCardId,
-          patch: { recipes: data.recipes, products: data.products },
+          patch: { recipes: data.recipes, products: data.products, prepTabs: data.prepTabs },
         });
       }
       case "publishPrepToStaff": {
-        const data = await fresh(["recipes", "products"]);
+        const data = await fresh(["recipes", "products", "prepTabs"]);
         const recipesCardId = await publishProductPrepToStaff(uuid(a.productId), {
           recipes: data.recipes ?? [],
           products: data.products ?? [],
+          prepTabs: data.prepTabs ?? [],
         });
         return timing.json({ recipesCardId, patch: {} });
+      }
+      case "savePrepTab": {
+        const value = object(a.value, "value");
+        const row = await rpc<Record<string, unknown>>("erp_save_prep_tab", { p: value, p_actor: actor });
+        return timing.json({ id: row?.id ?? null, tab: row, patch: await fresh(["prepTabs"]) });
       }
       case "resolveRecipeLine": {
         const applied = await rpc("erp_resolve_recipe_line", {

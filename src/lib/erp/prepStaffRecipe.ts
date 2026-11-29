@@ -29,7 +29,8 @@ export type PrepPublishLine = {
 
 export type PrepPublishInput = {
   product: PrepPublishProduct;
-  kind: "sauce" | "prep";
+  kind: string;
+  kindLabel?: { ru: string; en: string; vn: string };
   cardNo: string;
   cardDate: string;
   cardRevision?: string;
@@ -293,7 +294,8 @@ export function staffRecipeFromPrep(input: PrepPublishInput): Recipe {
   return {
     id: staffRecipeId(productId),
     erpProductId: productId,
-    kind: "prep",
+    kind: input.kind && input.kind !== "dish" ? input.kind : "prep",
+    ...(input.kindLabel ? { kindLabel: input.kindLabel } : {}),
     name: loc(input.product.name_en, input.product.name_vn ?? "", input.product.names ?? {}),
     ...(cardNo || date
       ? { meta: { cardNo, date, revision: revisionOf(input) } }
@@ -417,7 +419,8 @@ export function prepPublishFromSaved(
 ): PrepPublishInput {
   return {
     product,
-    kind: recipe.kind === "sauce" ? "sauce" : "prep",
+    kind: recipe.kind === "dish" ? "sauce" : String(recipe.kind || "prep"),
+    kindLabel: prepKindTitle(String(recipe.kind || "prep")),
     cardNo: recipe.card_no ?? "",
     cardDate: (recipe.card_date ?? "").slice(0, 10),
     cardRevision: recipe.card_revision ?? undefined,
@@ -462,10 +465,12 @@ export function prepSheetFileName(input: PrepPublishInput): string {
   return `Tech_card_${(raw || "prep").slice(0, 60)}.pdf`;
 }
 
-export function prepKindTitle(kind: "sauce" | "prep"): { ru: string; en: string; vn: string } {
-  return kind === "sauce"
-    ? { ru: "Соусы", en: "Sauces", vn: "Sốt" }
-    : { ru: "Полуфабрикаты", en: "Semi-finished", vn: "Bán thành phẩm" };
+export function prepKindTitle(kind: string): { ru: string; en: string; vn: string } {
+  const code = String(kind || "prep").trim().toLowerCase();
+  if (code === "sauce" || code === "dish") return { ru: "Соусы", en: "Sauces", vn: "Sốt" };
+  if (code === "prep") return { ru: "Полуфабрикаты", en: "Semi-finished", vn: "Bán thành phẩm" };
+  const label = code.replace(/[-_]+/g, " ").replace(/\b\w/g, (ch) => ch.toUpperCase());
+  return { ru: label, en: label, vn: label };
 }
 
 export { METHOD_LABEL };

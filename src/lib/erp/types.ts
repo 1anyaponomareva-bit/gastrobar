@@ -324,7 +324,8 @@ export type ErpRecipe = {
   card_date?: string | null;
   card_revision?: string | null;
   photo?: string | null;
-  kind?: "sauce" | "prep";
+  /** Prep card tab code: sauce | prep | custom slug from erp_prep_tabs. */
+  kind?: string;
   legacy_recipe_id: string | null;
   created_at: string;
   created_by: string | null;
@@ -404,6 +405,17 @@ export type ErpCardRevision = {
   snapshot: Record<string, unknown>;
 };
 
+/** Prep card «Вкладка» / Recipes section tab (sauce, prep, or user-created). */
+export type ErpPrepTab = {
+  id: string;
+  code: string;
+  name_en: string;
+  name_vn: string;
+  name_ru: string;
+  sort: number;
+  archived_at?: string | null;
+};
+
 export type ErpState = {
   settings: ErpSettings;
   categories: ErpCategory[];
@@ -417,6 +429,8 @@ export type ErpState = {
   stock: ErpStockRow[];
   recipes: ErpRecipe[];
   dishes: ErpDish[];
+  /** Optional until migration; Prep card tabs + Recipes sections. */
+  prepTabs?: ErpPrepTab[];
   writeoffReasons: ErpWriteoffReason[];
   /** Optional: loaded with `?parts=costSources` or the full state after the menu migration. */
   costSources?: ErpProductCostQuote[];
@@ -673,6 +687,7 @@ export type ErpAction =
   | { action: "saveRecipe"; recipe: Record<string, unknown> }
   | { action: "activateRecipe"; id: string }
   | { action: "publishPrepToStaff"; productId: string }
+  | { action: "savePrepTab"; value: Record<string, unknown> }
   | { action: "resolveRecipeLine"; lineId: string; productId: string; qty: number; remember: boolean }
   | { action: "saveDish"; dish: Record<string, unknown> }
   | {
