@@ -311,7 +311,10 @@ alter table public.erp_document_lines
   add column if not exists line_kind text,
   add column if not exists cost_share_pct numeric(12,6);
 
-update public.erp_document_lines set line_kind = 'input' where line_kind is null;
+-- Do not backfill posted lines: erp_document_lines_guard locks non-draft docs.
+-- NULL line_kind is treated as 'input' everywhere (coalesce). New rows get default.
+alter table public.erp_document_lines
+  alter column line_kind set default 'input';
 
 do $$ begin
   if not exists (
@@ -322,9 +325,6 @@ do $$ begin
       check (line_kind is null or line_kind in ('input', 'output'));
   end if;
 end $$;
-
-alter table public.erp_document_lines
-  alter column line_kind set default 'input';
 
 comment on column public.erp_documents.cost_alloc_mode is
   'Production: mass | manual cost split across output lines.';
