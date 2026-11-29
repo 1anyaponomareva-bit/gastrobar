@@ -5,7 +5,8 @@ import { ContentLangBar } from "./ContentLangBar";
 import { erpLang } from "./i18n";
 import { Field, T } from "./ui";
 
-const LOCKED_LANGS = ["en", "vn", "ru"] as const;
+/** EN + VN stay on every card; RU and others are optional and removable. */
+const LOCKED_LANGS = ["en", "vn"] as const;
 
 export function ExtraNameFields({
   en,
@@ -37,11 +38,18 @@ export function ExtraNameFields({
   omitLocked?: boolean;
 }) {
   const extra = extraNamesOnly(names);
-  const langs = shownContentLangs([...Object.keys(extra), ...(omitLocked ? [] : ["ru"])]);
+  // Only languages that actually exist in `names` (plus EN/VN). Do not force RU.
+  const langs = shownContentLangs(Object.keys(extra));
   const locked = omitLocked ? [] : [...LOCKED_LANGS];
   const extraLangs = langs.filter((code) => !locked.includes(code as (typeof LOCKED_LANGS)[number]));
   const ui = erpLang();
   const label = T("Название", "Name", "Tên");
+
+  const removeLang = (code: string) => {
+    const next = { ...extra };
+    delete next[code];
+    onNames(next);
+  };
 
   return (
     <div className="erpExtraNames">
@@ -50,11 +58,7 @@ export function ExtraNameFields({
           langs={omitLocked ? extraLangs : langs}
           locked={locked}
           onAdd={(code) => onNames({ ...extra, [code]: extra[code] ?? "" })}
-          onRemove={(code) => {
-            const next = { ...extra };
-            delete next[code];
-            onNames(next);
-          }}
+          onRemove={removeLang}
         />
       ) : null}
       <div className="erpGrid two">
@@ -79,26 +83,31 @@ export function ExtraNameFields({
                 data-testid={vnTestId}
               />
             </Field>
-            <Field label={`${label} (${contentLangLabel("ru", ui)})`}>
-              <input
-                value={extra.ru ?? ""}
-                disabled={readOnly}
-                onChange={(event) => onNames({ ...extra, ru: event.target.value })}
-                maxLength={200}
-                data-testid="product-name-ru"
-              />
-            </Field>
           </>
         ) : null}
         {extraLangs.map((code) => (
-          <Field key={code} label={`${label} (${contentLangLabel(code, ui)})`}>
-            <input
-              value={extra[code] ?? ""}
-              disabled={readOnly}
-              onChange={(event) => onNames({ ...extra, [code]: event.target.value })}
-              maxLength={200}
-            />
-          </Field>
+          <div key={code} className="erpNameLangField">
+            {!readOnly ? (
+              <button
+                type="button"
+                className="erpNameLangX"
+                aria-label={T("Убрать язык", "Remove language", "Xóa ngôn ngữ")}
+                title={T("Убрать язык", "Remove language", "Xóa ngôn ngữ")}
+                onClick={() => removeLang(code)}
+              >
+                ×
+              </button>
+            ) : null}
+            <Field label={`${label} (${contentLangLabel(code, ui)})`}>
+              <input
+                value={extra[code] ?? ""}
+                disabled={readOnly}
+                onChange={(event) => onNames({ ...extra, [code]: event.target.value })}
+                maxLength={200}
+                data-testid={code === "ru" ? "product-name-ru" : undefined}
+              />
+            </Field>
+          </div>
         ))}
       </div>
     </div>

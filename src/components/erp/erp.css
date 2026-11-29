@@ -267,6 +267,32 @@
   padding: 0 0 0 2px;
 }
 
+.erpNameLangField {
+  position: relative;
+}
+
+.erpNameLangX {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--erp-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: 20px;
+  line-height: 1;
+}
+
+.erpNameLangX:hover {
+  color: var(--erp-danger, #b00020);
+  background: var(--erp-soft);
+}
+
 .erpLangAdd {
   position: relative;
 }
