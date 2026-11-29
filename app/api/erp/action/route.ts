@@ -409,6 +409,18 @@ export async function POST(request: Request) {
         const row = await rpc<Record<string, unknown>>("erp_save_prep_tab", { p: value, p_actor: actor });
         return timing.json({ id: row?.id ?? null, tab: row, patch: await fresh(["prepTabs"]) });
       }
+      case "archivePrepTab": {
+        const id = uuid(a.id);
+        const db = erpDb();
+        const updated = await db
+          .from("erp_prep_tabs")
+          .update({ archived_at: new Date().toISOString(), updated_at: new Date().toISOString(), updated_by: actor })
+          .eq("id", id)
+          .is("archived_at", null)
+          .select("id");
+        check(updated);
+        return timing.json({ ok: true, patch: await fresh(["prepTabs"]) });
+      }
       case "resolveRecipeLine": {
         const applied = await rpc("erp_resolve_recipe_line", {
           p_line: uuid(a.lineId),

@@ -867,25 +867,6 @@ function RecipeEditor({ state, product, from }: { state: ErpState; product: ErpP
           setEditing(true);
           set("kind", value);
         }}
-        onCreateTab={async () => {
-          const ru = window.prompt(T("Название категории (RU)", "Category name (RU)", "Tên mục (RU)"))?.trim() || "";
-          const en =
-            window.prompt(T("Название категории (EN)", "Category name (EN)", "Tên mục (EN)"), ru)?.trim() || ru;
-          if (!en && !ru) return;
-          const vn =
-            window.prompt(T("Название категории (VN)", "Category name (VN)", "Tên mục (VN)"), en || ru)?.trim() || "";
-          const result = (await act(
-            { action: "savePrepTab", value: { name_en: en || ru, name_ru: ru, name_vn: vn } },
-            T("Категория создана", "Category created", "Đã tạo mục"),
-          )) as { tab?: { code?: string } } | null;
-          const code = String(result?.tab?.code || "").trim();
-          if (!code) {
-            window.alert(T("Не удалось создать категорию", "Could not create category", "Không tạo được mục"));
-            return;
-          }
-          setEditing(true);
-          set("kind", code);
-        }}
         onNameEn={setNameEn}
         onNameVn={setNameVn}
         onNames={setNames}

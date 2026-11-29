@@ -688,6 +688,7 @@ export type ErpAction =
   | { action: "activateRecipe"; id: string }
   | { action: "publishPrepToStaff"; productId: string }
   | { action: "savePrepTab"; value: Record<string, unknown> }
+  | { action: "archivePrepTab"; id: string }
   | { action: "resolveRecipeLine"; lineId: string; productId: string; qty: number; remember: boolean }
   | { action: "saveDish"; dish: Record<string, unknown> }
   | {
