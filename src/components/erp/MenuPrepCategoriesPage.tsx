@@ -6,14 +6,21 @@ import { useErpRouter } from "./erpHref";
 import { CatalogTable, type CatalogColumn } from "./CatalogTable";
 import { ExtraNameFields } from "./ExtraNameFields";
 import { useErp } from "./ErpShell";
+import { MultiSelect } from "./filters";
 import { MenuFormShell } from "./MenuFormShell";
 import { MENU_HREFS } from "./menuNav";
 import { Empty, NavLink, T } from "./ui";
 
-type PrepCatRow = ErpPrepTab & { recipeCount: number };
+type PrepCatRow = ErpPrepTab & { recipeCount: number; kind: "system" | "custom" };
+
+const SYSTEM_CODES = new Set(["sauce", "prep"]);
 
 function tabLabel(tab: Pick<ErpPrepTab, "name_en" | "name_vn" | "name_ru" | "code">): string {
   return tab.name_ru || tab.name_en || tab.name_vn || tab.code;
+}
+
+function isSystemCode(code: string): boolean {
+  return SYSTEM_CODES.has(String(code || "").trim().toLowerCase());
 }
 
 function prepCategoryRows(state: ErpState): PrepCatRow[] {
@@ -26,7 +33,11 @@ function prepCategoryRows(state: ErpState): PrepCatRow[] {
   const tabs = (state.prepTabs ?? []).filter((tab) => !tab.archived_at);
   return [...tabs]
     .sort((a, b) => a.sort - b.sort || tabLabel(a).localeCompare(tabLabel(b), "ru"))
-    .map((tab) => ({ ...tab, recipeCount: counts.get(tab.code) ?? 0 }));
+    .map((tab) => ({
+      ...tab,
+      recipeCount: counts.get(tab.code) ?? 0,
+      kind: isSystemCode(tab.code) ? "system" : "custom",
+    }));
 }
 
 function editHref(row: { id: string }) {
@@ -36,13 +47,32 @@ function editHref(row: { id: string }) {
 export function MenuPrepCategoriesPage() {
   const { state, act } = useErp();
   const [query, setQuery] = useState("");
-  if (!state) return null;
+  const [kinds, setKinds] = useState<string[]>([]);
+  const [usage, setUsage] = useState<string[]>([]);
+  const [codes, setCodes] = useState<string[]>([]);
+
+  const allRows = useMemo(() => (state ? prepCategoryRows(state) : []), [state]);
+  const categoryOptions = useMemo(
+    () => allRows.map((row) => ({ id: row.code, label: tabLabel(row) })),
+    [allRows],
+  );
 
   const q = query.trim().toLowerCase();
-  const rows = prepCategoryRows(state).filter((row) => {
-    if (!q) return true;
-    return `${row.name_en} ${row.name_vn} ${row.name_ru} ${row.code}`.toLowerCase().includes(q);
+  const kindSet = new Set(kinds);
+  const usageSet = new Set(usage);
+  const codeSet = new Set(codes);
+  const rows = allRows.filter((row) => {
+    if (q && !`${row.name_en} ${row.name_vn} ${row.name_ru} ${row.code}`.toLowerCase().includes(q)) return false;
+    if (kindSet.size && !kindSet.has(row.kind)) return false;
+    if (usageSet.size) {
+      const bucket = row.recipeCount > 0 ? "used" : "empty";
+      if (!usageSet.has(bucket)) return false;
+    }
+    if (codeSet.size && !codeSet.has(row.code)) return false;
+    return true;
   });
+
+  if (!state) return null;
 
   const columns: CatalogColumn<PrepCatRow>[] = [
     {
@@ -69,7 +99,7 @@ export function MenuPrepCategoriesPage() {
 
   const remove = (row: PrepCatRow) => {
     const label = tabLabel(row);
-    if (row.code === "sauce" || row.code === "prep") {
+    if (row.kind === "system") {
       window.alert(
         T(
           `«${label}» — системная категория. Её нельзя удалить, только переименовать.`,
@@ -111,7 +141,43 @@ export function MenuPrepCategoriesPage() {
       hideCheck
       defaultSort="name"
       emptyTitle={T("Категорий полуфабрикатов пока нет", "No semi-finished categories yet", "Chưa có nhóm bán thành phẩm")}
-      emptyMessage={T("Нет категорий, соответствующих поиску", "No categories match the search", "Không có nhóm khớp tìm kiếm")}
+      emptyMessage={T(
+        "Нет категорий, соответствующих выбранным фильтрам",
+        "No categories match the selected filters",
+        "Không có nhóm khớp bộ lọc",
+      )}
+      filterBar={
+        <>
+          <MultiSelect
+            label={T("Категория", "Category", "Nhóm")}
+            options={categoryOptions}
+            value={codes}
+            onChange={setCodes}
+            searchable
+            emptyLabel={T("Все категории", "All categories", "Tất cả nhóm")}
+          />
+          <MultiSelect
+            label={T("Тип", "Type", "Loại")}
+            options={[
+              { id: "system", label: T("Системные", "Built-in", "Hệ thống") },
+              { id: "custom", label: T("Свои", "Custom", "Tự tạo") },
+            ]}
+            value={kinds}
+            onChange={setKinds}
+            emptyLabel={T("Все типы", "All types", "Tất cả loại")}
+          />
+          <MultiSelect
+            label={T("Использование", "Usage", "Dùng")}
+            options={[
+              { id: "used", label: T("С картами", "With cards", "Có thẻ") },
+              { id: "empty", label: T("Пустые", "Empty", "Trống") },
+            ]}
+            value={usage}
+            onChange={setUsage}
+            emptyLabel={T("Все", "All", "Tất cả")}
+          />
+        </>
+      }
       rowEnd={(row) => (
         <NavLink href={editHref(row)} className="erpLink">
           {T("Ред.", "Edit", "Sửa")}
