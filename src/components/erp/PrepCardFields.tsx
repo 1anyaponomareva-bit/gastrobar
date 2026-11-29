@@ -219,33 +219,45 @@ export function PrepCardHeader({
         <Field
           label={T("Вкладка", "Tab", "Mục")}
           hint={T(
-            "Категория в Recipes: Соусы, Полуфабрикаты или своя.",
-            "Recipes section: Sauces, Semi-finished, or your own.",
-            "Mục trong Recipes: Sốt, Bán thành phẩm, hoặc mục riêng.",
+            "Категория в Recipes: Соусы, Полуфабрикаты или своя. Можно создать новую прямо здесь.",
+            "Recipes section: Sauces, Semi-finished, or your own. Create a new one here.",
+            "Mục trong Recipes: Sốt, Bán thành phẩm, hoặc mục riêng. Tạo mới tại đây.",
           )}
         >
-          <select
-            value={kind || "prep"}
-            disabled={readOnly}
-            data-testid="prep-kind"
-            onChange={(event) => {
-              const value = event.target.value;
-              if (value === CREATE_TAB) {
-                void onCreateTab?.();
-                return;
-              }
-              onKind(value);
-            }}
-          >
-            {options.map((tab) => (
-              <option key={tab.code} value={tab.code}>
-                {tabOptionLabel(tab)}
-              </option>
-            ))}
-            {!readOnly && onCreateTab ? (
-              <option value={CREATE_TAB}>+ {T("Создать категорию…", "Create category…", "Tạo mục…")}</option>
+          <div className="erpRow" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <select
+              value={kind || "prep"}
+              data-testid="prep-kind"
+              style={{ flex: "1 1 160px", minWidth: 160 }}
+              onChange={(event) => {
+                const value = event.target.value;
+                if (value === CREATE_TAB) {
+                  void onCreateTab?.();
+                  return;
+                }
+                onKind(value);
+              }}
+            >
+              {options.map((tab) => (
+                <option key={tab.code} value={tab.code}>
+                  {tabOptionLabel(tab)}
+                </option>
+              ))}
+              {onCreateTab ? (
+                <option value={CREATE_TAB}>+ {T("Создать категорию…", "Create category…", "Tạo mục…")}</option>
+              ) : null}
+            </select>
+            {onCreateTab ? (
+              <button
+                type="button"
+                className="erpBtn"
+                data-testid="prep-kind-create"
+                onClick={() => void onCreateTab()}
+              >
+                + {T("Категория", "Category", "Mục")}
+              </button>
             ) : null}
-          </select>
+          </div>
         </Field>
       </div>
       <ExtraNameFields
