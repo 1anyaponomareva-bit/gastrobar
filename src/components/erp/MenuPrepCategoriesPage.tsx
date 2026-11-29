@@ -163,8 +163,10 @@ function MenuPrepCategoryForm({ category }: { category?: ErpPrepTab }) {
   const [nameEn, setNameEn] = useState(category?.name_en ?? "");
   const [nameVn, setNameVn] = useState(category?.name_vn ?? "");
   const [names, setNames] = useState<Record<string, string>>(() => {
+    const out: Record<string, string> = {};
     const ru = String(category?.name_ru || "").trim();
-    return ru ? { ru } : {};
+    if (ru) out.ru = ru;
+    return out;
   });
   const title = category
     ? T("Редактирование категории полуфабрикатов", "Edit semi-finished category", "Sửa nhóm bán thành phẩm")
