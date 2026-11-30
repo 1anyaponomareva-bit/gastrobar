@@ -90,6 +90,12 @@ export function toStaffAmount(qty: number, unit: ErpUnit | null): { amount: numb
   return { amount: round2(qty), unit: "g" };
 }
 
+function eggUnit(nameEn: string, nameVn: string, fallback = "pcs"): string {
+  const text = `${nameEn} ${nameVn}`.toLowerCase();
+  if (/\begg|\btrứng|\btrung\b|яйц/.test(text)) return "egg";
+  return fallback;
+}
+
 export function sheetQty(value: number | null | undefined, unit: ErpUnit | null): string {
   if (value == null) return "—";
   if ((unit === "kg" || unit === "l") && value !== 0 && Math.abs(value) < 1) {
@@ -104,11 +110,19 @@ function trimNum(value: number): string {
   return String(rounded);
 }
 
+/**
+ * Usable qty for kitchen Recipes cards.
+ * Prefer typed net when it is a real amount (> 0).
+ * net_qty = 0 with positive gross is treated as unset (accidental zero) → fall back to gross / loss %.
+ * Explicit net 0 is kept only when gross is also empty/zero (ingredient unused).
+ */
 export function lineNetQty(line: PrepPublishLine, product: PrepPublishProduct | undefined): number | null {
-  if (line.net_qty != null) return line.net_qty;
-  if (line.qty == null) return null;
-  if (!line.methods?.length) return line.qty;
-  return roundQty(usableWeight(line.qty, product, line.methods));
+  const net = line.net_qty;
+  const gross = line.qty;
+  if (net != null && (net > 0 || gross == null || !(gross > 0))) return net;
+  if (gross == null) return null;
+  if (!line.methods?.length) return gross;
+  return roundQty(usableWeight(gross, product, line.methods));
 }
 
 function staffPhoto(url: string | null | undefined): string | undefined {
@@ -222,8 +236,9 @@ export function staffRecipeFromPrep(input: PrepPublishInput): Recipe {
     if (net == null && !line.raw_name && !line.product_id) return [];
     const names = lineNames(line, product);
     const unit = product?.base_unit ?? null;
-    const amount = net == null ? 0 : toStaffAmount(net, unit).amount;
-    const staffUnit = net == null ? "g" : toStaffAmount(net, unit).unit;
+    const staff = net == null ? { amount: 0, unit: unit === "pcs" ? eggUnit(names.en, names.vn) : "g" } : toStaffAmount(net, unit);
+    const amount = staff.amount;
+    const staffUnit = unit === "pcs" ? eggUnit(names.en, names.vn, staff.unit) : staff.unit;
     const grossNote =
       line.qty != null && net != null && line.qty !== net
         ? loc(`gross ${sheetQty(line.qty, unit)}`, `brutto ${sheetQty(line.qty, unit)}`)
