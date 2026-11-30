@@ -95,11 +95,6 @@ function mainIngredientLine(recipe: Recipe, lang: RecipeLang): string {
   return `${formatAmount(main.base, lang)} ${unitLabel(main.baseUnit, lang)} — ${names}`;
 }
 
-/** Second language printed under names, so mixed RU/VN staff can read the same card. */
-function secondaryLang(lang: RecipeLang): RecipeLang {
-  return lang === "vn" ? "en" : "vn";
-}
-
 export function RecipesApp({ initialCard = null }: { initialCard?: string | null }) {
   const { lang } = useTranslation();
   const recipeLang = toStaffAppLang(lang);
@@ -289,7 +284,6 @@ function initialScaleInput(base: number, split: boolean) {
 }
 
 function RecipeDetail({ recipe, lang, t, prepCategories, onBack }: DetailProps) {
-  const second = secondaryLang(lang);
   const cookingSteps = recipeCookingSteps(recipe);
   const main = mainProducts(recipe);
   const units = main?.units ?? null;
@@ -304,7 +298,7 @@ function RecipeDetail({ recipe, lang, t, prepCategories, onBack }: DetailProps) 
     return `${formatAmount(shown, lang)} ${unitLabel(unit, lang)}`;
   };
   const baseLabel = main ? `${formatAmount(main.base, lang)} ${unitLabel(main.baseUnit, lang)}` : "";
-  const mainNames = (target: RecipeLang) => main?.mains.map((ingredient) => ingredient.name[target]).join(" + ") ?? "";
+  const mainNames = main?.mains.map((ingredient) => recipeText(ingredient.name, lang)).join(" + ") ?? "";
 
   return (
     <div className="recipeDetail">
@@ -318,7 +312,6 @@ function RecipeDetail({ recipe, lang, t, prepCategories, onBack }: DetailProps) 
         <div className="tcTitleRow">
           <div className="tcTitle">
             <h1>{recipeText(recipe.name, lang)}</h1>
-            <span>{recipeText(recipe.name, second)}</span>
           </div>
           <div className="tcKind">
             {recipeCategoryBadge(recipe.kind, [recipe], lang, t, prepCategories)}
@@ -352,8 +345,8 @@ function RecipeDetail({ recipe, lang, t, prepCategories, onBack }: DetailProps) 
             <div key={index} className="tcFact">
               <span className="tcFactIcon">{FACT_ICONS[fact.icon]}</span>
               <span>
-                <small>{fact.label[lang]}</small>
-                <b>{fact.value[lang]}</b>
+                <small>{recipeText(fact.label, lang)}</small>
+                <b>{recipeText(fact.value, lang)}</b>
               </span>
             </div>
           ))}
@@ -372,8 +365,7 @@ function RecipeDetail({ recipe, lang, t, prepCategories, onBack }: DetailProps) 
                     : "recipes_scale_main_weight",
               )}
             </small>
-            <b>{mainNames(lang)}</b>
-            <i>{mainNames(second)}</i>
+            <b>{mainNames}</b>
           </label>
           <div className="scaleInputs">
             <span>
@@ -423,9 +415,8 @@ function RecipeDetail({ recipe, lang, t, prepCategories, onBack }: DetailProps) 
               <tr key={index} className={main?.mains.includes(ingredient) ? "tcMain" : undefined}>
                 <td className="tcNum">{index + 1}</td>
                 <td className="tcName">
-                  <b>{ingredient.name[lang]}</b>
-                  <i>{ingredient.name[second]}</i>
-                  {ingredient.note ? <small>{ingredient.note[lang]}</small> : null}
+                  <b>{recipeText(ingredient.name, lang)}</b>
+                  {ingredient.note ? <small>{recipeText(ingredient.note, lang)}</small> : null}
                 </td>
                 <td className="tcQty net">{amount(ingredient.amount, ingredient.unit)}</td>
               </tr>
@@ -443,7 +434,7 @@ function RecipeDetail({ recipe, lang, t, prepCategories, onBack }: DetailProps) 
       <div className="tcSection">{t("recipes_steps")}</div>
       {!isBase && main ? (
         <div className="tcStepsNote">
-          {t("recipes_steps_scale_note").replace("{base}", `${baseLabel} — ${mainNames(lang)}`)}
+          {t("recipes_steps_scale_note").replace("{base}", `${baseLabel} — ${mainNames}`)}
         </div>
       ) : null}
       <div className="tcSteps">
@@ -451,10 +442,9 @@ function RecipeDetail({ recipe, lang, t, prepCategories, onBack }: DetailProps) 
           <section key={index} className="tcStep">
             <header>
               <span className="tcStepNum">{index + 1}</span>
-              {recipeText(stepItem.title, lang) || recipeText(stepItem.title, second) ? (
+              {recipeText(stepItem.title, lang) ? (
                 <span className="tcStepTitle">
                   <b>{recipeText(stepItem.title, lang)}</b>
-                  <i>{recipeText(stepItem.title, second)}</i>
                 </span>
               ) : null}
             </header>
@@ -476,8 +466,8 @@ function RecipeDetail({ recipe, lang, t, prepCategories, onBack }: DetailProps) 
               <div key={index} className={`tcStorageRule ${rule.icon}`}>
                 <span className="tcStorageIcon">{STORAGE_ICONS[rule.icon]}</span>
                 <span>
-                  <b>{rule.title[lang]}</b>
-                  {rule.text ? <small>{rule.text[lang]}</small> : null}
+                  <b>{recipeText(rule.title, lang)}</b>
+                  {rule.text ? <small>{recipeText(rule.text, lang)}</small> : null}
                 </span>
               </div>
             ))}
