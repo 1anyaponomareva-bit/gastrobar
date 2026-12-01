@@ -378,15 +378,31 @@ export async function listSupplierProducts(supplierId: string) {
   return { products: await orderRpc<unknown>("erp_order_supplier_products", { p_supplier: uuid(supplierId, "supplier") }) };
 }
 
+/** Kitchen catalog changes rarely — short TTL avoids re-hitting Supabase on every /orders open. */
+const ORDER_CATALOG_TTL_MS = 45_000;
+type OrderCatalogCacheEntry = { at: number; includeHidden: boolean; payload: unknown };
+const orderCatalogCache = new Map<string, OrderCatalogCacheEntry>();
+
+export function invalidateOrderCatalogCache() {
+  orderCatalogCache.clear();
+}
+
 export async function listOrderCatalog(includeHidden = false) {
+  const key = includeHidden ? "admin" : "kitchen";
+  const hit = orderCatalogCache.get(key);
+  if (hit && Date.now() - hit.at < ORDER_CATALOG_TTL_MS) return hit.payload;
+
   const [products, listed] = await Promise.all([
     orderRpc<unknown>("erp_order_catalog_products", { p_include_hidden: includeHidden }),
     listOrderSuppliers(),
   ]);
-  return { products, ...listed };
+  const payload = { products, ...listed };
+  orderCatalogCache.set(key, { at: Date.now(), includeHidden, payload });
+  return payload;
 }
 
 export async function reorderOrderProducts(ids: string[]) {
+  invalidateOrderCatalogCache();
   return {
     products: await orderRpc<unknown>("erp_order_reorder_products", {
       p_ids: ids.map((id) => uuid(id, "product")),
@@ -395,6 +411,7 @@ export async function reorderOrderProducts(ids: string[]) {
 }
 
 export async function reorderOrderSuppliers(ids: string[]) {
+  invalidateOrderCatalogCache();
   return {
     suppliers: await orderRpc<unknown>("erp_order_reorder_suppliers", {
       p_ids: ids.map((id) => uuid(id, "supplier")),
@@ -403,16 +420,19 @@ export async function reorderOrderSuppliers(ids: string[]) {
 }
 
 export async function saveOrderAdminProduct(product: Record<string, unknown>, actor: string) {
+  invalidateOrderCatalogCache();
   const id = await rpc<string>("erp_save_product", { p: product, p_actor: actor });
   return { id, products: await orderRpc<unknown>("erp_order_catalog_products", { p_include_hidden: true }) };
 }
 
 export async function saveOrderAdminSupplier(value: Record<string, unknown>, actor: string) {
+  invalidateOrderCatalogCache();
   const id = await rpc<string>("erp_save_ref", { p_entity: "supplier", p: value, p_actor: actor });
   return { id, suppliers: await listOrderSuppliers() };
 }
 
 export async function archiveOrderAdmin(entity: "product" | "supplier", id: string, archived: boolean, actor: string) {
+  invalidateOrderCatalogCache();
   await rpc("erp_set_archived", { p_entity: entity, p_id: uuid(id, entity), p_archived: archived, p_actor: actor });
   return listOrderCatalog(true);
 }

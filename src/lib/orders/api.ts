@@ -551,14 +551,97 @@ function catalogOf(data: unknown): OrderCatalogPayload {
   return { products, suppliers, warehouses, defaultWarehouseId };
 }
 
-export async function getOrderCatalog(): Promise<OrderCatalogPayload> {
+const CATALOG_CLIENT_TTL_MS = 60_000;
+const CATALOG_SESSION_KEY = "gf_orders_catalog_v1";
+let catalogMemory: { at: number; payload: OrderCatalogPayload } | null = null;
+let catalogInflight: Promise<OrderCatalogPayload> | null = null;
+
+function readSessionCatalog(): OrderCatalogPayload | null {
+  if (typeof sessionStorage === "undefined") return null;
   try {
-    return catalogOf(await json("/api/orders/catalog"));
-  } catch (error) {
-    if (!isApiMissing(error)) throw error;
-    const listed = await getSuppliers();
-    return { products: [], ...listed };
+    const raw = sessionStorage.getItem(CATALOG_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { at?: number; data?: unknown };
+    if (!parsed || typeof parsed.at !== "number" || Date.now() - parsed.at > 5 * 60_000) return null;
+    return catalogOf(parsed.data);
+  } catch {
+    return null;
   }
+}
+
+function writeSessionCatalog(raw: unknown) {
+  if (typeof sessionStorage === "undefined") return;
+  try {
+    sessionStorage.setItem(CATALOG_SESSION_KEY, JSON.stringify({ at: Date.now(), data: raw }));
+  } catch {
+    /* quota / private mode */
+  }
+}
+
+/** Instant paint from memory/session — may be slightly stale; refresh with getOrderCatalog(). */
+export function peekOrderCatalogCache(): OrderCatalogPayload | null {
+  if (catalogMemory && Date.now() - catalogMemory.at < CATALOG_CLIENT_TTL_MS) return catalogMemory.payload;
+  const session = readSessionCatalog();
+  if (session) {
+    catalogMemory = { at: Date.now(), payload: session };
+    return session;
+  }
+  return null;
+}
+
+export function invalidateOrderCatalogClientCache() {
+  catalogMemory = null;
+  catalogInflight = null;
+  if (typeof sessionStorage !== "undefined") {
+    try {
+      sessionStorage.removeItem(CATALOG_SESSION_KEY);
+    } catch {
+      /* ignore */
+    }
+  }
+}
+
+async function fetchOrderCatalogRaw(): Promise<unknown> {
+  // Allow browser HTTP cache (route sends private max-age=30); still share one in-flight.
+  const response = await fetch("/api/orders/catalog", {
+    credentials: "same-origin",
+    cache: "default",
+    headers: { Accept: "application/json" },
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    const body = asRecord(data);
+    const code = str(body.error ?? body.code, `HTTP ${response.status}`);
+    const detail = optStr(body.detail ?? body.message);
+    throw new OrdersApiError(response.status, code, detail);
+  }
+  return data;
+}
+
+export async function getOrderCatalog(): Promise<OrderCatalogPayload> {
+  if (catalogMemory && Date.now() - catalogMemory.at < CATALOG_CLIENT_TTL_MS) return catalogMemory.payload;
+  if (catalogInflight) return catalogInflight;
+
+  catalogInflight = (async () => {
+    try {
+      let payload: OrderCatalogPayload;
+      try {
+        const raw = await fetchOrderCatalogRaw();
+        writeSessionCatalog(raw);
+        payload = catalogOf(raw);
+      } catch (error) {
+        if (!isApiMissing(error)) throw error;
+        const listed = await getSuppliers();
+        payload = { products: [], ...listed };
+      }
+      catalogMemory = { at: Date.now(), payload };
+      return payload;
+    } finally {
+      catalogInflight = null;
+    }
+  })();
+
+  return catalogInflight;
 }
 
 export async function getAdminCatalog(): Promise<OrderCatalogPayload> {
@@ -566,16 +649,19 @@ export async function getAdminCatalog(): Promise<OrderCatalogPayload> {
 }
 
 export async function reorderAdminProducts(ids: string[]): Promise<OrderProduct[]> {
+  invalidateOrderCatalogClientCache();
   const data = await json("/api/orders/admin/reorder", { method: "PUT", body: JSON.stringify({ products: ids }) });
   return listOf(asRecord(data), ["products"], productOf).filter((row) => row.id);
 }
 
 export async function reorderAdminSuppliers(ids: string[]): Promise<OrderSupplier[]> {
+  invalidateOrderCatalogClientCache();
   const data = await json("/api/orders/admin/reorder", { method: "PUT", body: JSON.stringify({ suppliers: ids }) });
   return listOf(asRecord(data), ["suppliers"], supplierOf).filter((row) => row.id);
 }
 
 export async function saveAdminProduct(product: Record<string, unknown>): Promise<{ id: string; products: OrderProduct[] }> {
+  invalidateOrderCatalogClientCache();
   const data = asRecord(await json("/api/orders/admin/product", { method: "PUT", body: JSON.stringify({ product }) }));
   return {
     id: str(data.id),
@@ -584,11 +670,13 @@ export async function saveAdminProduct(product: Record<string, unknown>): Promis
 }
 
 export async function saveAdminSupplier(value: Record<string, unknown>): Promise<{ id: string }> {
+  invalidateOrderCatalogClientCache();
   const data = asRecord(await json("/api/orders/admin/supplier", { method: "PUT", body: JSON.stringify({ supplier: value }) }));
   return { id: str(data.id) };
 }
 
 export async function archiveAdmin(entity: "product" | "supplier", id: string, archived: boolean): Promise<void> {
+  invalidateOrderCatalogClientCache();
   await json("/api/orders/admin/archive", {
     method: "POST",
     body: JSON.stringify({ entity, id, archived }),

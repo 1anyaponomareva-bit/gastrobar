@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { errorMessage, getOrderCatalog } from "@/lib/orders/api";
+import { errorMessage, getOrderCatalog, peekOrderCatalogCache } from "@/lib/orders/api";
 import {
   ALL_CATEGORY_TAB,
   ALL_SUPPLIER_TAB,
@@ -44,23 +44,37 @@ export function OrderList({ initialTab }: Props) {
   const [resetNonce, setResetNonce] = useState(0);
   const listRef = useRef<HTMLDivElement>(null);
 
-  const load = useCallback(async () => {
-    setError(null);
-    try {
-      const catalog = await getOrderCatalog();
+  const applyCatalog = useCallback(
+    (catalog: {
+      products: OrderProduct[];
+      suppliers: OrderSupplier[];
+      warehouses: OrderWarehouse[];
+      defaultWarehouseId: string | null;
+    }) => {
       setProducts(catalog.products);
       setSuppliers(catalog.suppliers);
       setWarehouses(catalog.warehouses);
       setDefaultWarehouseId(catalog.defaultWarehouseId);
+    },
+    [],
+  );
+
+  const load = useCallback(async () => {
+    setError(null);
+    try {
+      const catalog = await getOrderCatalog();
+      applyCatalog(catalog);
     } catch (err) {
-      setProducts(null);
+      setProducts((prev) => (prev?.length ? prev : null));
       setError(errorMessage(err, t("error_network"), t("error_load")));
     }
-  }, [t]);
+  }, [applyCatalog, t]);
 
   useEffect(() => {
+    const warm = peekOrderCatalogCache();
+    if (warm) applyCatalog(warm);
     void load();
-  }, [load]);
+  }, [applyCatalog, load]);
 
   useEffect(() => {
     setSelection(readOrderSelection());

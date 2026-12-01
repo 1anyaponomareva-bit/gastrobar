@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { GastrofoodFavicon } from "@/components/GastrofoodFavicon";
-import { getSession } from "@/lib/orders/api";
+import { getOrderCatalog, getSession } from "@/lib/orders/api";
 import { ORDERS_LANGS, ordersT, readOrdersLang, writeOrdersLang, type OrdersLang } from "@/lib/orders/i18n";
 import "./orders.css";
 
@@ -66,16 +66,14 @@ export function OrdersShell({ children }: { children: ReactNode }) {
       });
   }, []);
 
-  // Warm Order List catalog only on list routes — not on Prep Stock (steals mobile bandwidth).
+  // Prime shared catalog cache on list routes (same promise as OrderList — no double DB hit).
   useEffect(() => {
     if (typeof window === "undefined") return;
     const path = pathname ?? "";
     const onList =
       path === "/orders" || path === "/orders/" || path.startsWith("/orders/suppliers");
     if (!onList) return;
-    const ctrl = new AbortController();
-    void fetch("/api/orders/catalog", { signal: ctrl.signal, credentials: "same-origin" }).catch(() => {});
-    return () => ctrl.abort();
+    void getOrderCatalog().catch(() => {});
   }, [pathname]);
 
   const setLang = useCallback((next: OrdersLang) => {
