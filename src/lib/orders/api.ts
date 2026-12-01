@@ -612,7 +612,7 @@ async function fetchOrderCatalogRaw(): Promise<unknown> {
   if (!response.ok) {
     const body = asRecord(data);
     const code = str(body.error ?? body.code, `HTTP ${response.status}`);
-    const detail = optStr(body.detail ?? body.message);
+    const detail = optStr(body.detail ?? body.message) ?? undefined;
     throw new OrdersApiError(response.status, code, detail);
   }
   return data;

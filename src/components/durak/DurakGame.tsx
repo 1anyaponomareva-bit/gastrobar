@@ -474,12 +474,15 @@ function CardSprite({
 
   const shell = <div className={DURAK_CARD_MEDIA_CLASS}>{inner}</div>;
 
+  // framer-motion MotionStyle is stricter than CSSProperties (pathLength etc.).
+  const motionStyle = wrapStyle as React.ComponentProps<typeof motion.div>["style"];
+
   if (onPress) {
     return (
       <motion.button
         type="button"
         disabled={disabled}
-        style={wrapStyle}
+        style={motionStyle}
         className={cn(wrap, "border-0 p-0 touch-manipulation")}
         onClick={(e) => {
           e.stopPropagation();
@@ -495,7 +498,7 @@ function CardSprite({
   return (
     <motion.div
       layout={false}
-      style={wrapStyle}
+      style={motionStyle}
       className={cn(wrap, "m-0 shadow-none ring-0 outline-none")}
     >
       {shell}
