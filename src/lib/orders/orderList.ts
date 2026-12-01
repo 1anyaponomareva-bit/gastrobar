@@ -485,14 +485,28 @@ export function orderLineContents(product: ContentsProduct, packId: string | nul
   return { bag, piece, piecesPerBag: piecesPerBagOf(bag, piece) };
 }
 
-/** bags × bag + pieces × piece → base qty. Without a bag: pack count (server × qty_base). */
+/**
+ * Bag qty UI/print only for semi-finished (20 pcs/bag).
+ * Ingredients (Hotdog, Bacon) order/print by erp_product_packs фасовка — Pack (500 g), not bag 5 kg.
+ */
+export function orderLineOrdersByBag(product: Pick<ContentsProduct, "type" | "orderPackContentQty" | "orderPackContentUnit" | "unit">): boolean {
+  if (product.type !== "semi_finished") return false;
+  const bag = contentQtyInBaseUnit(
+    product.orderPackContentQty,
+    product.orderPackContentUnit || product.unit,
+    product.unit,
+  );
+  return bag != null && bag > 0;
+}
+
+/** Semi bag×content + loose pcs → base. Ingredients: pack count (server × qty_base). */
 export function selectionLineBaseQty(product: ContentsProduct, row: SelectionRow | undefined): number {
   if (!row) return 0;
   const packs = parseQty(row.qty);
   const loose = parseQty(row.looseQty);
-  const { bag, piece } = orderLineContents(product, row.packId);
-  if (bag != null && bag > 0) {
-    const packPart = packs > 0 ? packs * bag : 0;
+  if (orderLineOrdersByBag(product)) {
+    const { bag, piece } = orderLineContents(product, row.packId);
+    const packPart = bag != null && bag > 0 && packs > 0 ? packs * bag : 0;
     const loosePart = loose > 0 ? loose * (piece ?? 1) : 0;
     return Math.round((packPart + loosePart) * 1000) / 1000;
   }
@@ -509,11 +523,11 @@ export function selectionDraftLines(
     if (!row) continue;
     const qty = selectionLineBaseQty(product, row);
     if (!(qty > 0)) continue;
-    // With a bag the qty is already in base units; otherwise server multiplies by pack qty_base.
-    const { bag } = orderLineContents(product, row.packId);
+    // Semi bag lines are already base units; ingredients keep pack_id so server × qty_base (Pack 500 g).
+    const byBag = orderLineOrdersByBag(product);
     lines.push({
       product_id: product.id,
-      pack_id: bag != null && bag > 0 ? null : row.packId,
+      pack_id: byBag ? null : row.packId,
       qty,
     });
   }
@@ -568,8 +582,7 @@ export function supplierPrintPdfInput(
     .map((product) => {
       const row = selection[product.id];
       const pack = packOf(product, row?.packId ?? null);
-      const { bag } = orderLineContents(product, row?.packId ?? null);
-      const useMultiplier = bag != null && bag > 0;
+      const useMultiplier = orderLineOrdersByBag(product);
       const packs = parseQty(row?.qty);
       const loose = parseQty(row?.looseQty);
       const baseQty = selectionLineBaseQty(product, row);

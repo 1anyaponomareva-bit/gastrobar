@@ -940,19 +940,70 @@ test("receive form lines survive unit 1, missing qty, and as_ordered leftover", 
   assert.deepEqual(receiveFormLines({}), []);
 });
 
-test("ingredient: bags x order_pack + pieces x pack (Hotdog 5 kg bag = 10 x 0.5 kg)", async () => {
-  const { selectionLineBaseQty, selectionDraftLines, orderLineContents } = await import("./orderList");
+test("ingredient Hotdog: order/print by Pack (500 g), bag is info only", async () => {
+  const {
+    selectionLineBaseQty,
+    selectionDraftLines,
+    orderLineContents,
+    orderLineOrdersByBag,
+    supplierPrintPdfInput,
+  } = await import("./orderList");
   const product = {
     id: "hd",
-    type: "ingredient",
+    nameEn: "Hotdog Sausage",
+    nameVn: "Xúc xích hotdog",
+    brand: null,
+    categoryId: null,
+    categoryName: null,
     unit: "kg",
+    itemNo: null,
+    productCode: "HD-1",
+    supplierId: "mm",
+    sort: 0,
+    type: "ingredient",
     orderPackType: "bag",
     orderPackContentQty: 5,
     orderPackContentUnit: "kg",
-    packs: [{ id: "p500", label: "Pack (500 g)", qty_base: 0.5 }],
-  } as unknown as Parameters<typeof selectionLineBaseQty>[0] & { id: string };
-  const row = { packId: "p500", qty: "2", looseQty: "3" };
+    packs: [{ id: "p500", pack_id: "p500", label: "Pack (500 g)", unit: "kg", qty_base: 0.5, is_default: true, code: null }],
+  };
+  const row = { packId: "p500", qty: "6", looseQty: "3" };
   assert.deepEqual(orderLineContents(product, "p500"), { bag: 5, piece: 0.5, piecesPerBag: 10 });
-  assert.equal(selectionLineBaseQty(product, row), 11.5);
-  assert.deepEqual(selectionDraftLines([product], { hd: row }), [{ product_id: "hd", pack_id: null, qty: 11.5 }]);
+  assert.equal(orderLineOrdersByBag(product), false);
+  // 6 × Pack (500 g); loose/bag fields are ignored for ingredient orders.
+  assert.equal(selectionLineBaseQty(product, row), 6);
+  assert.deepEqual(selectionDraftLines([product], { hd: row }), [{ product_id: "hd", pack_id: "p500", qty: 6 }]);
+  const pdf = supplierPrintPdfInput([product], { hd: row }, {
+    orderNo: "ORD-1",
+    supplierName: "MM",
+    orderedAt: "2026-12-01",
+  });
+  assert.ok(pdf);
+  assert.deepEqual(pdf!.lines[0], {
+    nameEn: "Hotdog Sausage",
+    nameVn: "Xúc xích hotdog",
+    brand: "",
+    packLabel: "Pack (500 g)",
+    packCode: "HD-1",
+    unit: "pack",
+    qty: 6,
+  });
+});
+
+test("semi-finished: bags x order_pack + loose pcs", async () => {
+  const { selectionLineBaseQty, selectionDraftLines, orderLineOrdersByBag } = await import("./orderList");
+  const product = {
+    id: "sausage",
+    type: "semi_finished",
+    unit: "pcs",
+    orderPackType: "bag",
+    orderPackContentQty: 20,
+    orderPackContentUnit: "pcs",
+    packs: [],
+  } as unknown as Parameters<typeof selectionLineBaseQty>[0] & { id: string };
+  const row = { packId: null, qty: "2", looseQty: "3" };
+  assert.equal(orderLineOrdersByBag(product), true);
+  assert.equal(selectionLineBaseQty(product, row), 43);
+  assert.deepEqual(selectionDraftLines([product], { sausage: row }), [
+    { product_id: "sausage", pack_id: null, qty: 43 },
+  ]);
 });

@@ -10,6 +10,7 @@ import {
   defaultPackId,
   isMarkedQty,
   orderLineContents,
+  orderLineOrdersByBag,
   orderPackDisplayName,
   orderPackUnit,
   packOf,
@@ -62,45 +63,44 @@ export function OrderProductCard({
   });
   const isSemi = product.type === "semi_finished";
   const packCount = parseQty(current.qty);
-  const looseCount = parseQty(current.looseQty);
 
-  // Hotdog: 1 bag = 10 pcs × 0.5 kg = 5 kg. Piece = фасовка Pack (500 g).
+  // Hotdog: order/print by Pack (500 g); bag 5 kg is info only (Prep Stock still uses bag).
   const cardPack = parseOrderPackaging({
     order_pack_type: product.orderPackType,
     order_pack_content_qty: product.orderPackContentQty ?? null,
     order_pack_content_unit: product.orderPackContentUnit || product.unit,
   });
   const { bag, piece, piecesPerBag } = orderLineContents(product, current.packId);
-  const hasBag = bag != null && bag > 0;
+  const ordersByBag = orderLineOrdersByBag(product);
+  const hasBagInfo = bag != null && bag > 0;
   const purchaseQtyBase = pack && pack.qty_base > 0 ? pack.qty_base : null;
   const baseUnit = product.unit;
-  const dualInputs = hasBag && typeof onLooseQty === "function";
+  const dualInputs = ordersByBag && typeof onLooseQty === "function";
   const packWord = localizePackType(cardPack.type || "pack", lang);
   const pieceLabel = t("prep_stock_pcs");
   const pcsShort = t("prep_stock_pcs_short");
+  const packName = pack ? orderPackDisplayName(pack, lang) : "";
 
-  const bagTotal = hasBag ? selectionLineBaseQty(product, current) : null;
+  const bagTotal = ordersByBag ? selectionLineBaseQty(product, current) : null;
   const singleTotal =
-    !hasBag && purchaseQtyBase != null && packCount > 0
+    !ordersByBag && purchaseQtyBase != null && packCount > 0
       ? Math.round(packCount * purchaseQtyBase * 1000) / 1000
       : null;
   const cardTotal = bagTotal != null && bagTotal > 0 ? bagTotal : singleTotal;
 
   let packingLine: string | null = null;
-  if (!isSemi && hasBag && piece != null && piecesPerBag != null) {
-    packingLine = `${t("order_packing_label")}: 1 ${packWord} = ${fmtAmount(piece)} ${baseUnit} · ${fmtAmount(piecesPerBag)} ${pcsShort}, 1 ${pcsShort} = ${fmtAmount(piece)} ${baseUnit} → 1 ${packWord} = ${fmtAmount(bag!)} ${baseUnit}`;
-  } else if (hasBag) {
-    const bits = [`1 ${packWord} = ${fmtAmount(bag!)} ${baseUnit}`];
-    if (!isSemi && piece != null) bits.push(`1 ${pcsShort} = ${fmtAmount(piece)} ${baseUnit}`);
-    packingLine = `${t("order_packing_label")}: ${bits.join(" · ")}`;
-  } else if (isSemi) {
+  if (!isSemi && hasBagInfo && piece != null && piecesPerBag != null && packName) {
+    packingLine = `${t("order_packing_label")}: ${packName} = ${fmtAmount(piece)} ${baseUnit} · 1 ${packWord} = ${fmtAmount(piecesPerBag)} × ${packName} = ${fmtAmount(bag!)} ${baseUnit}`;
+  } else if (!isSemi && piece != null && packName) {
+    packingLine = `${t("order_packing_label")}: ${packName} = ${fmtAmount(piece)} ${baseUnit}`;
+  } else if (ordersByBag) {
     packingLine = formatOrderPackagingLine(
       { ...cardPack, type: packWord },
       { packing: t("order_packing_label"), per: "/" },
     );
   }
 
-  const unit = hasBag ? packWord : pack ? orderPackUnit(pack, product.unit) : product.unit;
+  const unit = ordersByBag ? packWord : pack ? orderPackUnit(pack, product.unit) : product.unit;
 
   const totalLine =
     cardTotal != null && cardTotal > 0
@@ -139,7 +139,7 @@ export function OrderProductCard({
         </>
       ) : (
         <QtyField
-          label={hasBag ? t("order_packing_packs") : qtyLabel}
+          label={ordersByBag ? t("order_packing_packs") : qtyLabel}
           unit={unit}
           value={current.qty}
           onChange={onQty}
