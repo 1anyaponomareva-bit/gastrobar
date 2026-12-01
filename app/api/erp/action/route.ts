@@ -8,6 +8,7 @@ import {
 import { setProductPrepStockListed, syncPrepStockFromErpProduct } from "@/lib/erp/prepStock";
 import { publishPrepStateToStaff, publishProductPrepToStaff } from "@/lib/erp/publishPrepToStaff";
 import { check, erpDb, ErpHttpError, requireAdmin, rpc as rawRpc, ServerTiming } from "@/lib/erp/server";
+import { invalidateErpStateCache } from "@/lib/erp/stateCache";
 import { loadDocument, loadState, type StatePart } from "@/lib/erp/stateLoader";
 import type { ErpAction } from "@/lib/erp/types";
 import { mergeOldStaffCatalog, refreshStaffMirror } from "@/lib/erp/staffCatalogSource";
@@ -190,6 +191,8 @@ export async function POST(request: Request) {
     const body = (await request.json().catch(() => null)) as ErpAction | null;
     if (!isObject(body)) throw new ErpHttpError(400, "ERP_INVALID", "body");
     const a = body as ErpAction;
+    // Any write invalidates the /api/erp/state memory cache used for fast revisits.
+    invalidateErpStateCache();
 
     switch (a.action) {
       case "setPrepStockListed": {
@@ -230,10 +233,22 @@ export async function POST(request: Request) {
           }
         }
         mirrorStaffLater();
-        const patch = await fresh(["products", "packs", "productPacks", "recipes", "costSources"]);
+        const patch = await fresh(["products", "packs", "productPacks", "costSources"]);
         const product = patch.products?.find((row) => row.id === id);
         if (product && (product.type === "semi_finished" || product.type === "finished")) {
-          await publishProductPrepToStaff(id, { recipes: patch.recipes ?? [], products: patch.products ?? [] });
+          // Staff Recipes JSON upload must not block the ERP save response.
+          after(async () => {
+            try {
+              const data = await loadState(["recipes", "products", "prepTabs"]);
+              await publishProductPrepToStaff(id, {
+                recipes: data.recipes ?? [],
+                products: data.products ?? [],
+                prepTabs: data.prepTabs ?? [],
+              });
+            } catch (error) {
+              console.error("[erp] publish prep after saveProduct", error);
+            }
+          });
         }
         return timing.json({
           id,
@@ -369,14 +384,17 @@ export async function POST(request: Request) {
         const id = await rpc<string>("erp_save_recipe", { p: recipe, p_actor: actor });
         await timing.time("db", applyTypedLineNets("erp_recipe_lines", "recipe_id", id, recipe));
         const data = await fresh(["recipes", "products", "prepTabs"]);
-        const recipesCardId = await publishPrepStateToStaff(id, {
-          recipes: data.recipes ?? [],
-          products: data.products ?? [],
-          prepTabs: data.prepTabs ?? [],
-        });
+        // Publish to kitchen Storage after the response — was blocking saves for ~1 min.
+        after(() =>
+          publishPrepStateToStaff(id, {
+            recipes: data.recipes ?? [],
+            products: data.products ?? [],
+            prepTabs: data.prepTabs ?? [],
+          }).catch((error) => console.error("[erp] publish prep after saveRecipe", error)),
+        );
         return timing.json({
           id,
-          recipesCardId,
+          recipesCardId: id,
           patch: { recipes: data.recipes, products: data.products, prepTabs: data.prepTabs },
         });
       }
@@ -384,20 +402,24 @@ export async function POST(request: Request) {
         const id = uuid(a.id);
         await rpc("erp_activate_recipe", { p_id: id, p_actor: actor });
         const data = await fresh(["recipes", "products", "prepTabs"]);
-        const recipesCardId = await publishPrepStateToStaff(id, {
-          recipes: data.recipes ?? [],
-          products: data.products ?? [],
-          prepTabs: data.prepTabs ?? [],
-        });
+        after(() =>
+          publishPrepStateToStaff(id, {
+            recipes: data.recipes ?? [],
+            products: data.products ?? [],
+            prepTabs: data.prepTabs ?? [],
+          }).catch((error) => console.error("[erp] publish prep after activateRecipe", error)),
+        );
         return timing.json({
           ok: true,
-          recipesCardId,
+          recipesCardId: id,
           patch: { recipes: data.recipes, products: data.products, prepTabs: data.prepTabs },
         });
       }
       case "publishPrepToStaff": {
+        const productId = uuid(a.productId);
         const data = await fresh(["recipes", "products", "prepTabs"]);
-        const recipesCardId = await publishProductPrepToStaff(uuid(a.productId), {
+        // Explicit GET IN APP still waits for the card id, but Storage write is already non-blocking.
+        const recipesCardId = await publishProductPrepToStaff(productId, {
           recipes: data.recipes ?? [],
           products: data.products ?? [],
           prepTabs: data.prepTabs ?? [],

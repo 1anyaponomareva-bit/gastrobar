@@ -83,15 +83,19 @@ async function readJson<T>(file: string, fallback: T, opts?: { ttlMs?: number })
 }
 
 async function writeJson(file: string, value: unknown) {
-  forgetJson(file);
+  // Keep memory fresh even if the Storage round-trip is slow.
+  rememberJson(file, value);
   const supabase = getClient();
   await ensureBucket(supabase);
-  const body = new Blob([JSON.stringify(value, null, 2)], { type: "application/json" });
+  // Compact JSON — pretty-print made recipes.json uploads take tens of seconds.
+  const body = new Blob([JSON.stringify(value)], { type: "application/json" });
   const { error } = await supabase.storage
     .from(BUCKET)
     .upload(file, body, { upsert: true, contentType: "application/json", cacheControl: "0" });
-  if (error) throw error;
-  rememberJson(file, value);
+  if (error) {
+    forgetJson(file);
+    throw error;
+  }
 }
 
 export function readAdmins() {

@@ -48,12 +48,40 @@ const FOCUS_REFRESH_MS = 30_000;
 
 type StateResponse = ErpState & { email: string; name?: string };
 
-async function fetchState(): Promise<{ status: number; data: StateResponse | null; error: string | null }> {
-  const response = await fetch("/api/erp/state", { cache: "no-store" }).catch(() => null);
-  if (!response) return { status: 0, data: null, error: "network" };
-  const body = await response.json().catch(() => null);
-  if (!response.ok) return { status: response.status, data: null, error: body?.error ?? "server" };
-  return { status: response.status, data: body as StateResponse, error: null };
+const STATE_CLIENT_TTL_MS = 20_000;
+let stateMemory: { at: number; data: StateResponse } | null = null;
+let stateInflight: Promise<{ status: number; data: StateResponse | null; error: string | null }> | null = null;
+
+function forgetClientStateCache() {
+  stateMemory = null;
+  stateInflight = null;
+}
+
+async function fetchState(opts?: { force?: boolean }): Promise<{ status: number; data: StateResponse | null; error: string | null }> {
+  if (!opts?.force && stateMemory && Date.now() - stateMemory.at < STATE_CLIENT_TTL_MS) {
+    return { status: 200, data: stateMemory.data, error: null };
+  }
+  if (!opts?.force && stateInflight) return stateInflight;
+
+  stateInflight = (async () => {
+    const response = await fetch("/api/erp/state", {
+      credentials: "same-origin",
+      // Route sends private max-age=15; avoid no-store so revisits stay snappy.
+      cache: opts?.force ? "no-store" : "default",
+    }).catch(() => null);
+    if (!response) return { status: 0, data: null, error: "network" };
+    const body = await response.json().catch(() => null);
+    if (!response.ok) return { status: response.status, data: null, error: body?.error ?? "server" };
+    const data = body as StateResponse;
+    stateMemory = { at: Date.now(), data };
+    return { status: response.status, data, error: null };
+  })();
+
+  try {
+    return await stateInflight;
+  } finally {
+    stateInflight = null;
+  }
 }
 
 function withoutAccount({ email: _email, name: _name, ...state }: StateResponse): ErpState {
@@ -268,7 +296,7 @@ function ErpData({
 
   const reload = useCallback(async () => {
     const startedAt = writes.current;
-    const { status, data, error } = await fetchState();
+    const { status, data, error } = await fetchState({ force: true });
     if (status === 401) return onExpired();
     if (!data) {
       // With data on screen a failed refresh only shows a notice: open forms keep what was typed.
@@ -334,6 +362,7 @@ function ErpData({
         }
         if (successText !== false) setNotice({ ok: true, text: successText ?? T("Сохранено", "Saved", "Đã lưu") });
         const patch = data.patch;
+        forgetClientStateCache();
         if (patch) setState((prev) => (prev ? { ...prev, ...patch } : prev));
         else await reload();
         return data;

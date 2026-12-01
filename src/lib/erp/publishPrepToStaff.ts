@@ -59,7 +59,8 @@ async function writeStaffRecipe(mapped: ReturnType<typeof staffRecipeFromPrep>):
   try {
     const stored = await readStoredRecipes();
     const next = upsertStaffRecipe(stored, mapped);
-    await writeStoredRecipes(next.stored);
+    // Memory cache updates inside writeStoredRecipes immediately; do not block ERP save on Storage.
+    void writeStoredRecipes(next.stored).catch((error) => console.error("[erp] staff recipes upsert", error));
     return next.id;
   } catch (error) {
     console.error("[erp] staff recipes upsert", error);
