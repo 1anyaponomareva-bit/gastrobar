@@ -45,8 +45,25 @@ async function ensureBucket(supabase: SupabaseClient) {
   bucketReady = true;
 }
 
+/** In-memory TTL so kitchen GET /api/recipes/overrides does not re-hit Storage every open. */
+const JSON_READ_TTL_MS = 20_000;
+const jsonReadCache = new Map<string, { at: number; value: unknown }>();
+
+function rememberJson(file: string, value: unknown) {
+  jsonReadCache.set(file, { at: Date.now(), value });
+}
+
+function forgetJson(file: string) {
+  jsonReadCache.delete(file);
+}
+
 /** Reads straight from the storage API with a cache-buster: the SDK download can return a stale CDN copy. */
-async function readJson<T>(file: string, fallback: T): Promise<T> {
+async function readJson<T>(file: string, fallback: T, opts?: { ttlMs?: number }): Promise<T> {
+  const ttl = opts?.ttlMs ?? 0;
+  if (ttl > 0) {
+    const hit = jsonReadCache.get(file);
+    if (hit && Date.now() - hit.at < ttl) return hit.value as T;
+  }
   const supabase = getClient();
   await ensureBucket(supabase);
   const url = `${getSupabaseBackendUrl()}/storage/v1/object/authenticated/${BUCKET}/${file}?v=${Date.now()}`;
@@ -55,12 +72,18 @@ async function readJson<T>(file: string, fallback: T): Promise<T> {
     cache: "no-store",
     headers: { Authorization: `Bearer ${key}`, apikey: key, "Cache-Control": "no-cache" },
   });
-  if (response.status === 400 || response.status === 404) return fallback;
+  if (response.status === 400 || response.status === 404) {
+    if (ttl > 0) rememberJson(file, fallback);
+    return fallback;
+  }
   if (!response.ok) throw new Error(`Storage read ${file}: ${response.status}`);
-  return JSON.parse(await response.text()) as T;
+  const parsed = JSON.parse(await response.text()) as T;
+  if (ttl > 0) rememberJson(file, parsed);
+  return parsed;
 }
 
 async function writeJson(file: string, value: unknown) {
+  forgetJson(file);
   const supabase = getClient();
   await ensureBucket(supabase);
   const body = new Blob([JSON.stringify(value, null, 2)], { type: "application/json" });
@@ -68,6 +91,7 @@ async function writeJson(file: string, value: unknown) {
     .from(BUCKET)
     .upload(file, body, { upsert: true, contentType: "application/json", cacheControl: "0" });
   if (error) throw error;
+  rememberJson(file, value);
 }
 
 export function readAdmins() {
@@ -100,7 +124,7 @@ export async function writeAdmins(admins: RecipesAdminAccount[]) {
 }
 
 export function readOverrides() {
-  return readJson<RecipeOverrides>(OVERRIDES_FILE, {});
+  return readJson<RecipeOverrides>(OVERRIDES_FILE, {}, { ttlMs: JSON_READ_TTL_MS });
 }
 
 export function writeOverrides(overrides: RecipeOverrides) {
@@ -108,12 +132,18 @@ export function writeOverrides(overrides: RecipeOverrides) {
 }
 
 export async function readStoredRecipes(): Promise<StoredRecipes> {
-  const stored = await readJson<Partial<StoredRecipes>>(RECIPES_FILE, {});
+  const stored = await readJson<Partial<StoredRecipes>>(RECIPES_FILE, {}, { ttlMs: JSON_READ_TTL_MS });
   return { recipes: stored.recipes ?? [], deleted: stored.deleted ?? [] };
 }
 
 export function writeStoredRecipes(stored: StoredRecipes) {
   return writeJson(RECIPES_FILE, stored);
+}
+
+/** Drop recipes/overrides memory cache after an explicit publish. */
+export function invalidateRecipesStorageCache() {
+  forgetJson(RECIPES_FILE);
+  forgetJson(OVERRIDES_FILE);
 }
 
 export function readStaffCatalog() {

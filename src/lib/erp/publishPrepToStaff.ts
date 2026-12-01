@@ -67,17 +67,27 @@ async function writeStaffRecipe(mapped: ReturnType<typeof staffRecipeFromPrep>):
   }
 }
 
-function erpLinkedSlice(stored: StoredRecipes) {
+function erpLinkedFingerprint(stored: StoredRecipes): string {
+  // Cheap change check for GET /api/recipes/overrides — avoid double JSON.stringify of full cards.
   return stored.recipes
     .filter((recipe) => recipe.erpProductId)
-    .map((recipe) => ({
-      id: recipe.id,
-      name: recipe.name,
-      photo: recipe.photo,
-      hidden: recipe.hidden,
-      ingredients: recipe.ingredients,
-      steps: recipe.steps,
-    }));
+    .map((recipe) => {
+      const name = recipe.name;
+      return [
+        recipe.id,
+        recipe.erpProductId,
+        recipe.hidden ? 1 : 0,
+        recipe.photo ?? "",
+        name?.en ?? "",
+        name?.vn ?? "",
+        name?.ru ?? "",
+        recipe.kind ?? "",
+        recipe.ingredients.length,
+        recipe.steps.length,
+        recipe.ingredients.map((row) => `${row.amount}:${row.unit}`).join(","),
+      ].join("|");
+    })
+    .join(";");
 }
 
 /** Merge every live ERP prep into the Recipes JSON so kitchen sees cards without GET IN APP. */
@@ -86,12 +96,16 @@ export async function applyErpPrepsToStoredRecipes(
   products: ErpProduct[],
   recipes: ErpRecipe[],
   prepTabs?: ErpState["prepTabs"],
+  opts?: { persist?: boolean },
 ): Promise<StoredRecipes> {
   const next = mergeErpPrepsIntoStored(stored, staffCardsFromErpPreps(products, recipes, prepTabs));
   if (erpLocalMode()) return next;
+  const persist = opts?.persist !== false;
+  if (!persist) return next;
   try {
-    if (JSON.stringify(erpLinkedSlice(stored)) !== JSON.stringify(erpLinkedSlice(next))) {
-      await writeStoredRecipes(next);
+    if (erpLinkedFingerprint(stored) !== erpLinkedFingerprint(next)) {
+      // Do not block the kitchen response on Storage upload.
+      void writeStoredRecipes(next).catch((error) => console.error("[erp] staff recipes sync", error));
     }
   } catch (error) {
     console.error("[erp] staff recipes sync", error);
