@@ -205,6 +205,7 @@ export function PrepStockPage() {
   const [dialogQty, setDialogQty] = useState("");
   const [dialogPacks, setDialogPacks] = useState("");
   const [dialogLoosePcs, setDialogLoosePcs] = useState("");
+  const [search, setSearch] = useState("");
 
   const load = useCallback(async (opts?: { quiet?: boolean }) => {
     if (!opts?.quiet) setRefreshing(true);
@@ -405,6 +406,28 @@ export function PrepStockPage() {
     [stockItems, lang],
   );
 
+  const visibleStockItems = useMemo(() => {
+    const query = search.toLowerCase().trim();
+    if (!query) return sortedStockItems;
+    return sortedStockItems.filter((item) => {
+      const label = staffStockLabel(item, lang).toLowerCase();
+      const note = staffStockNote(item).toLowerCase();
+      const en = String(item.name.en || "").toLowerCase();
+      const ru = String(item.name.ru || "").toLowerCase();
+      const vn = String(item.name.vn || "").toLowerCase();
+      const pack = String(item.purchasePackLabel || "").toLowerCase();
+      return (
+        label.includes(query) ||
+        note.includes(query) ||
+        en.includes(query) ||
+        ru.includes(query) ||
+        vn.includes(query) ||
+        pack.includes(query) ||
+        item.id.toLowerCase().includes(query)
+      );
+    });
+  }, [sortedStockItems, search, lang]);
+
   const handleExportPdf = useCallback(async () => {
     if (exportingPdf) return;
     setExportingPdf(true);
@@ -532,11 +555,26 @@ export function PrepStockPage() {
         </section>
       ) : null}
 
+      <div className="orders-searchRow">
+        <input
+          className="orders-search"
+          type="search"
+          enterKeyHint="search"
+          placeholder={t("search_placeholder")}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+          aria-label={t("search_placeholder")}
+        />
+      </div>
+
       <div className="orders-prepStockList">
         {!sortedStockItems.length && !refreshing ? (
           <p className="orders-prepStockMoveHint">{t("prep_stock_catalog_empty")}</p>
         ) : null}
-        {sortedStockItems.map((item) => {
+        {sortedStockItems.length && !visibleStockItems.length ? (
+          <p className="orders-prepStockMoveHint">{t("empty_search")}</p>
+        ) : null}
+        {visibleStockItems.map((item) => {
           const label = staffStockLabel(item, lang);
           const note = staffStockNote(item);
           const bal = balances[item.id] ?? {
