@@ -1,3 +1,4 @@
+import { orderFacingPacks } from "./orderList";
 import { parseQty } from "./qty";
 import type { OrderPdfInput } from "./orderPdf";
 import type {
@@ -304,7 +305,7 @@ function productOf(raw: Json): OrderProduct {
     orderPackType: optStr(pick(raw, "orderPackType", "order_pack_type")),
     orderPackContentQty: optNum(pick(raw, "orderPackContentQty", "order_pack_content_qty")),
     orderPackContentUnit: optStr(pick(raw, "orderPackContentUnit", "order_pack_content_unit")),
-    packs: listOf(pick(raw, "packs", "productPacks", "product_packs") ?? raw, ["packs"], packOf),
+    packs: orderFacingPacks(listOf(pick(raw, "packs", "productPacks", "product_packs") ?? raw, ["packs"], packOf)),
   };
 }
 

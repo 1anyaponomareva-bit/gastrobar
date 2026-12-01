@@ -79,10 +79,14 @@ export type OrderProduct = {
   hidden?: boolean;
   /** Accountable Item from ERP (`staff_listed`). */
   accountable?: boolean;
-  /** Structured ERP packing for Orders — semi-finished only. */
+  /**
+   * Structured ERP packing. On supplier Orders only semi-finished uses bag qty
+   * (pcs/bag). Ingredients always order/print by `packs` фасовка (Pack 500 g…).
+   */
   orderPackType?: string | null;
   orderPackContentQty?: number | null;
   orderPackContentUnit?: string | null;
+  /** Supplier фасовка from erp_product_packs — source of truth for order PDF qty. */
   packs: OrderProductPack[];
 };
 

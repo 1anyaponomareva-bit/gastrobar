@@ -389,22 +389,39 @@ export function shouldShowOrderZalo(
   return isPlacedOrderStatus(status) && Boolean(supplierZaloHref(source));
 }
 
+/** Bare stock UOM (`kg`, `l`) — not a supplier фасовка. Kept only when no Box/Pack/… exists. */
+export function isBareStockPackLabel(label: string | null | undefined): boolean {
+  return /^(kg|g|gr|l|ml|pcs|pc|1|1\s*kg|1\s*l)$/i.test(String(label || "").replace(/\s+/g, " ").trim());
+}
+
+/**
+ * Orders to suppliers use erp_product_packs фасовка (Box 25 kg, Pack 500 g…).
+ * Drop bare kg/l companions so the PDF cannot silently switch to loose weight.
+ */
+export function orderFacingPacks(packs: OrderProductPack[]): OrderProductPack[] {
+  if (packs.length <= 1) return packs;
+  const real = packs.filter((pack) => !isBareStockPackLabel(pack.label));
+  return real.length > 0 ? real : packs;
+}
+
 export function defaultPackId(product: Pick<OrderProduct, "packs">): string | null {
-  return product.packs.find((pack) => pack.is_default)?.pack_id ?? product.packs[0]?.pack_id ?? null;
+  const packs = orderFacingPacks(product.packs);
+  return packs.find((pack) => pack.is_default)?.pack_id ?? packs[0]?.pack_id ?? null;
 }
 
 export function packOf(product: Pick<OrderProduct, "packs">, packId: string | null) {
-  return product.packs.find((pack) => pack.pack_id === packId) ?? product.packs[0] ?? null;
+  const packs = orderFacingPacks(product.packs);
+  return packs.find((pack) => pack.pack_id === packId) ?? packs[0] ?? null;
 }
 
 export function packsForSupplier(product: Pick<OrderProduct, "packs">, supplierId: string | null): OrderProductPack[] {
-  if (!supplierId) return product.packs;
-  const scoped = product.packs.filter((pack) => !pack.supplierId || pack.supplierId === supplierId);
-  return scoped.length ? scoped : product.packs;
+  const facing = orderFacingPacks(product.packs);
+  if (!supplierId) return facing;
+  const scoped = facing.filter((pack) => !pack.supplierId || pack.supplierId === supplierId);
+  return scoped.length ? scoped : facing;
 }
 
 export function productForSupplierTab(product: OrderProduct, supplierId: string | null): OrderProduct {
-  if (!supplierId) return product;
   const packs = packsForSupplier(product, supplierId);
   if (packs === product.packs) return product;
   return { ...product, packs };

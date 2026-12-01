@@ -940,6 +940,43 @@ test("receive form lines survive unit 1, missing qty, and as_ordered leftover", 
   assert.deepEqual(receiveFormLines({}), []);
 });
 
+test("orderFacingPacks drops bare kg when Box/Pack фасовка exists", async () => {
+  const { orderFacingPacks, defaultPackId, supplierPrintPdfInput } = await import("./orderList");
+  const packs = [
+    { id: "kg", pack_id: "kg", label: "kg", unit: "kg", qty_base: 1, is_default: false, code: null },
+    { id: "box", pack_id: "box", label: "Box (25 kg)", unit: "kg", qty_base: 25, is_default: true, code: null },
+  ];
+  assert.deepEqual(
+    orderFacingPacks(packs).map((p) => p.pack_id),
+    ["box"],
+  );
+  assert.equal(defaultPackId({ packs }), "box");
+  const chicken = {
+    id: "clq",
+    nameEn: "Chicken Leg Quarter",
+    nameVn: "",
+    brand: null,
+    categoryId: null,
+    categoryName: null,
+    unit: "kg",
+    itemNo: null,
+    productCode: "CLQ",
+    supplierId: "mm",
+    sort: 0,
+    type: "ingredient",
+    packs,
+  };
+  const pdf = supplierPrintPdfInput([chicken], { clq: { packId: "kg", qty: "2" } }, {
+    orderNo: "ORD-1",
+    supplierName: "MM",
+    orderedAt: "2026-12-01",
+  });
+  // Stale packId=kg falls back to Box (25 kg) фасовка, not loose kg.
+  assert.equal(pdf!.lines[0].packLabel, "Box (25 kg)");
+  assert.equal(pdf!.lines[0].unit, "box");
+  assert.equal(pdf!.lines[0].qty, 2);
+});
+
 test("ingredient Hotdog: order/print by Pack (500 g), bag is info only", async () => {
   const {
     selectionLineBaseQty,
@@ -987,6 +1024,24 @@ test("ingredient Hotdog: order/print by Pack (500 g), bag is info only", async (
     unit: "pack",
     qty: 6,
   });
+
+  const bacon = {
+    ...product,
+    id: "bacon",
+    nameEn: "Bacon",
+    nameVn: "",
+    orderPackContentQty: 5,
+    packs: [{ id: "p1", pack_id: "p1", label: "Pack (1 kg)", unit: "kg", qty_base: 1, is_default: true, code: null }],
+  };
+  assert.equal(orderLineOrdersByBag(bacon), false);
+  const baconPdf = supplierPrintPdfInput([bacon], { bacon: { packId: "p1", qty: "4" } }, {
+    orderNo: "ORD-2",
+    supplierName: "MM",
+    orderedAt: "2026-12-01",
+  });
+  assert.equal(baconPdf!.lines[0].packLabel, "Pack (1 kg)");
+  assert.equal(baconPdf!.lines[0].qty, 4);
+  assert.equal(baconPdf!.lines[0].unit, "pack");
 });
 
 test("semi-finished: bags x order_pack + loose pcs", async () => {
