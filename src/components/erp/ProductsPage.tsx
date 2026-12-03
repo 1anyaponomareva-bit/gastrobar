@@ -28,6 +28,7 @@ import { useErp } from "./ErpShell";
 import { parseStorageOptions, serializeStorageOptions, type StorageOption } from "@/lib/erp/storageOptions";
 import { DropMenu } from "./filters";
 import { methodLabel } from "./losses";
+import { isIngredientCategoryRow } from "@/lib/erp/ingredientCategoryStats";
 import { categoryLabel, selectableCategories, sortCategoriesByLabel, POSTER_WORKSHOPS, productBrandFieldLabel, productCodeFieldLabel } from "./menuFields";
 import { MENU_HREFS } from "./menuNav";
 import { RefList } from "./RefList";
@@ -600,7 +601,11 @@ function ProductEditor({
       <Field label={T("Категория", "Category", "Nhóm hàng")}>
         <select value={form.category_id} onChange={(e) => set("category_id", e.target.value)}>
           <option value="">{T("— без категории —", "— none —", "— không —")}</option>
-          {selectableCategories(state.categories, form.category_id).map((c) => (
+          {selectableCategories(state.categories, form.category_id, {
+            scope: goodsMode ? "product_dish" : "ingredient",
+            products: state.products,
+            dishes: state.dishes,
+          }).map((c) => (
             <option key={c.id} value={c.id}>
               {categoryName(c)}
             </option>
@@ -1177,7 +1182,11 @@ export function CategoriesPage() {
       <SubTabs tabs={productTabs()} active="/erp/products/categories" />
       <RefList<ErpCategory>
         entity="category"
-        rows={sortCategoriesByLabel(state.categories)}
+        rows={sortCategoriesByLabel(
+          state.categories.filter((category) =>
+            isIngredientCategoryRow(category.id, state.products, state.dishes),
+          ),
+        )}
         columns={[
           { key: "name_en", label: T("Название (English)", "Name (English)", "Tên (English)") },
           { key: "name_vn", label: T("Название (Tiếng Việt)", "Name (Tiếng Việt)", "Tên (Tiếng Việt)") },

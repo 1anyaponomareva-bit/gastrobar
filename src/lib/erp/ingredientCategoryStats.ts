@@ -53,6 +53,23 @@ export function isIngredientCategoryRow(
   return true;
 }
 
+/**
+ * Categories for goods (finished) and dishes / POS tree.
+ * Pure ingredient rows (e.g. Alcohol) stay off this list; empty rows stay available to assign.
+ */
+export function isProductDishCategoryRow(
+  categoryId: string,
+  products: Pick<ErpProduct, "category_id" | "type" | "archived_at">[],
+  dishes: Pick<ErpDish, "category_id" | "archived_at">[],
+): boolean {
+  const inCat = products.filter((p) => p.category_id === categoryId && !p.archived_at);
+  const hasIngredient = inCat.some((p) => INGREDIENT_PRODUCT_TYPES.has(p.type));
+  const hasSellable = inCat.some((p) => sellable.has(p.type));
+  const hasDish = dishes.some((d) => d.category_id === categoryId && !d.archived_at);
+  if (hasIngredient && !hasSellable && !hasDish) return false;
+  return true;
+}
+
 export function liveCategories<T extends { archived_at: string | null; deleted_at?: string | null }>(rows: T[]): T[] {
   return rows.filter((row) => !row.archived_at && !row.deleted_at);
 }

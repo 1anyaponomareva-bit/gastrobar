@@ -4,11 +4,27 @@ import {
   sortCategoriesByOnScreenName,
   withUncategorizedLast,
 } from "@/lib/erp/categoryOrder";
+import { isIngredientCategoryRow, isProductDishCategoryRow } from "@/lib/erp/ingredientCategoryStats";
 import { dishCost, menuCostContext } from "@/lib/erp/menu";
 import { dishMainChannelFinance } from "./DishChannelFinance";
 import { productLabel, type ProductNameFields } from "@/lib/erp/productName";
-import type { ErpCategory, ErpDish, ErpState } from "@/lib/erp/types";
+import type { ErpCategory, ErpDish, ErpProduct, ErpState } from "@/lib/erp/types";
 import { T, erpLang, locale } from "./i18n";
+
+/** Shared erp_categories tree split by usage (no separate DB kind column). */
+export type CategoryCatalogScope = "ingredient" | "product_dish" | "all";
+
+export type CategoryUsageRefs = {
+  products: Pick<ErpProduct, "category_id" | "type" | "archived_at">[];
+  dishes: Pick<ErpDish, "category_id" | "archived_at">[];
+};
+
+function categoryInScope(categoryId: string, scope: CategoryCatalogScope, usage?: CategoryUsageRefs): boolean {
+  if (scope === "all" || !usage) return true;
+  return scope === "ingredient"
+    ? isIngredientCategoryRow(categoryId, usage.products, usage.dishes)
+    : isProductDishCategoryRow(categoryId, usage.products, usage.dishes);
+}
 
 /**
  * Field map for the Menu UI. Agreed with Agent 3:
@@ -77,27 +93,65 @@ export function sortCategoriesByLabel<T extends ProductNameFields>(categories: r
   return sortCategoriesByOnScreenName(categories, erpLang());
 }
 
-export function visibleCategories(categories: ErpCategory[]) {
-  return sortCategoriesByLabel(categories.filter((category) => !category.archived_at && !category.deleted_at));
+export function visibleCategories(
+  categories: ErpCategory[],
+  opts?: { scope?: CategoryCatalogScope } & Partial<CategoryUsageRefs>,
+) {
+  const scope = opts?.scope ?? "all";
+  const usage =
+    opts?.products && opts?.dishes ? { products: opts.products, dishes: opts.dishes } : undefined;
+  return sortCategoriesByLabel(
+    categories.filter((category) => {
+      if (category.archived_at || category.deleted_at) return false;
+      return categoryInScope(category.id, scope, usage);
+    }),
+  );
 }
 
-export function selectableCategories(categories: ErpCategory[], selectedId?: string | null) {
+export function selectableCategories(
+  categories: ErpCategory[],
+  selectedId?: string | null,
+  opts?: { scope?: CategoryCatalogScope } & Partial<CategoryUsageRefs>,
+) {
+  const scope = opts?.scope ?? "all";
+  const usage =
+    opts?.products && opts?.dishes ? { products: opts.products, dishes: opts.dishes } : undefined;
   return sortCategoriesByLabel(
-    categories.filter((category) => (!category.archived_at && !category.deleted_at) || (selectedId != null && category.id === selectedId)),
+    categories.filter((category) => {
+      const keepSelected = selectedId != null && category.id === selectedId;
+      if (!((!category.archived_at && !category.deleted_at) || keepSelected)) return false;
+      if (keepSelected) return true;
+      return categoryInScope(category.id, scope, usage);
+    }),
   );
 }
 
 /** Named categories A–Z, then Uncategorized. */
-export function categoryFilterOptions(categories: ErpCategory[], noneLabel: string) {
+export function categoryFilterOptions(
+  categories: ErpCategory[],
+  noneLabel: string,
+  opts?: { scope?: CategoryCatalogScope } & Partial<CategoryUsageRefs>,
+) {
   return withUncategorizedLast(
-    visibleCategories(categories).map((category) => ({ id: category.id, label: categoryLabel(category) })),
+    visibleCategories(categories, opts).map((category) => ({ id: category.id, label: categoryLabel(category) })),
     { id: NONE_CATEGORY_ID, label: noneLabel },
   );
 }
 
-export function defaultDishCategoryId(categories: ErpCategory[]): string {
-  const main = categories.find((category) => !category.archived_at && /главн|main screen/i.test(`${category.name_en} ${category.name_vn}`));
-  return main?.id ?? "";
+export function defaultDishCategoryId(
+  categories: ErpCategory[],
+  usage?: CategoryUsageRefs,
+): string {
+  const pool = usage
+    ? categories.filter(
+        (category) =>
+          !category.archived_at &&
+          !category.deleted_at &&
+          isProductDishCategoryRow(category.id, usage.products, usage.dishes),
+      )
+    : categories.filter((category) => !category.archived_at && !category.deleted_at);
+  const main = pool.find((category) => /главн|main screen/i.test(`${category.name_en} ${category.name_vn}`));
+  return main?.id ?? pool[0]?.id ?? "";
 }
 
 export function costContextOf(state: ErpState, priceSource: MenuPriceSource = DEFAULT_MENU_PRICE_SOURCE): CostContext {

@@ -127,7 +127,11 @@ function MenuGoodsList() {
     { id: "markup", label: T("Наценка", "Markup", "Phụ thu"), num: true, sort: false, cell: () => dash, text: () => "" },
   ];
 
-  const categoryOptions = categoryFilterOptions(state.categories, T("Без категории", "No category", "Chưa phân nhóm"));
+  const categoryOptions = categoryFilterOptions(state.categories, T("Без категории", "No category", "Chưa phân nhóm"), {
+    scope: "product_dish",
+    products: state.products,
+    dishes: state.dishes,
+  });
   const editHref = (row: Row) => withMenuListReturn(`/erp/products/${row.id}`, list.href);
 
   return (

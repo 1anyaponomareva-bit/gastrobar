@@ -46,7 +46,7 @@ import {
   type DishModifierLinkDraft,
 } from "./DishModifierBlocks";
 import { computeDishModifierCosts } from "@/lib/erp/modifierCosting";
-import { defaultDishCategoryId, POSTER_WORKSHOPS } from "./menuFields";
+import { defaultDishCategoryId, POSTER_WORKSHOPS, selectableCategories } from "./menuFields";
 import {
   Empty,
   Field,
@@ -360,7 +360,10 @@ export function DishPage({ id, from }: { id: string; from?: string }) {
 function DishEditor({ state, dish, from }: { state: ErpState; dish: ErpDish | null; from?: string }) {
   const { act, busy, notify } = useErp();
   const router = useErpRouter();
-  const defaultCategory = defaultDishCategoryId(state.categories);
+  const defaultCategory = defaultDishCategoryId(state.categories, {
+    products: state.products,
+    dishes: state.dishes,
+  });
   const [form, setForm] = useState<DishForm>(() => toForm(dish, defaultCategory));
   const [baseline, setBaseline] = useState(() => JSON.stringify(toForm(dish, defaultCategory)));
   const [modifierLinks, setModifierLinks] = useState<DishModifierLinkDraft[]>(() => linksFromDish(dish));
@@ -661,13 +664,15 @@ function DishEditor({ state, dish, from }: { state: ErpState; dish: ErpDish | nu
           <Field label={T("Категория", "Category", "Nhóm")}>
             <select value={form.category_id} onChange={(e) => set("category_id", e.target.value)}>
               <option value="">{T("— без категории —", "— none —", "— không —")}</option>
-              {state.categories
-                .filter((c) => (!c.archived_at && !c.deleted_at) || c.id === form.category_id)
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name_en}
-                  </option>
-                ))}
+              {selectableCategories(state.categories, form.category_id, {
+                scope: "product_dish",
+                products: state.products,
+                dishes: state.dishes,
+              }).map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.name_en}
+                </option>
+              ))}
             </select>
           </Field>
           {state.settings.output_vat_enabled ? (

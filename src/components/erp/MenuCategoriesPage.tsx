@@ -1,5 +1,6 @@
 "use client";
 
+import { isIngredientCategoryRow, isProductDishCategoryRow } from "@/lib/erp/ingredientCategoryStats";
 import type { ErpCategory } from "@/lib/erp/types";
 import { useErp } from "./ErpShell";
 import { MenuMobileNav, MENU_HREFS } from "./menuNav";
@@ -14,6 +15,13 @@ export function MenuCategoriesPage({ kind }: { kind: "products" | "ingredients" 
   const title = products
     ? T("Категории товаров и блюд", "Product & dish categories", "Nhóm hàng và món")
     : T("Категории ингредиентов", "Ingredient categories", "Nhóm nguyên liệu");
+  const rows = sortCategoriesByLabel(
+    state.categories.filter((category) =>
+      products
+        ? isProductDishCategoryRow(category.id, state.products, state.dishes)
+        : isIngredientCategoryRow(category.id, state.products, state.dishes),
+    ),
+  );
   return (
     <div className="erpMenu">
       <PageHead title={title} />
@@ -33,7 +41,7 @@ export function MenuCategoriesPage({ kind }: { kind: "products" | "ingredients" 
       </p>
       <RefList<ErpCategory>
         entity="category"
-        rows={sortCategoriesByLabel(state.categories)}
+        rows={rows}
         columns={[
           { key: "name_en", label: T("Название (English)", "Name (English)", "Tên (English)") },
           { key: "name_vn", label: T("Название (Tiếng Việt)", "Name (Tiếng Việt)", "Tên (Tiếng Việt)") },

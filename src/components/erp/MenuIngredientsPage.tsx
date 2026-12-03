@@ -325,7 +325,11 @@ function MenuIngredientsList() {
         <>
           <MultiSelect
             label={T("Категория", "Category", "Nhóm")}
-            options={categoryFilterOptions(state.categories, T("Без категории", "No category", "Chưa phân nhóm"))}
+            options={categoryFilterOptions(state.categories, T("Без категории", "No category", "Chưa phân nhóm"), {
+              scope: "ingredient",
+              products: state.products,
+              dishes: state.dishes,
+            })}
             value={categories}
             onChange={(value) => list.set({ category: value })}
             searchable

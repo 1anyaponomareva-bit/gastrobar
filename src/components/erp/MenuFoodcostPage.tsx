@@ -114,7 +114,11 @@ export function MenuFoodcostPage() {
         <>
           <MultiSelect
             label={T("Категория", "Category", "Nhóm")}
-            options={categoryFilterOptions(state.categories, T("Без категории", "No category", "Chưa phân nhóm"))}
+            options={categoryFilterOptions(state.categories, T("Без категории", "No category", "Chưa phân nhóm"), {
+              scope: "product_dish",
+              products: state.products,
+              dishes: state.dishes,
+            })}
             value={categories}
             onChange={setCategories}
             searchable
