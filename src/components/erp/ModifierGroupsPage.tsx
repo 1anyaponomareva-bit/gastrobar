@@ -16,7 +16,7 @@ import { useErp } from "./ErpShell";
 import { IngredientPicker } from "./IngredientPicker";
 import { MenuFormShell } from "./MenuFormShell";
 import { MENU_HREFS } from "./menuNav";
-import { Empty, Field, NavLink, NumberInput, QtyInput, T, unitLabel, unitOf } from "./ui";
+import { Empty, Field, NavLink, NumberInput, T, unitLabel, unitOf } from "./ui";
 
 type GroupRow = ErpModifierGroup & { optionCount: number; dishCount: number };
 
@@ -498,18 +498,11 @@ function ModifierGroupEditor({ group }: { group?: ErpModifierGroup }) {
                             }
                           />
                         </Field>
-                        <Field label={T("Кол-во", "Qty", "SL")}>
+                        {/* Amount only — no «Кол-во» column / unit dropdown; UoM is under Product from card. */}
+                        <div className="erpModCompAmount">
                           {component.product_id ? (
-                            <QtyInput
-                              key={component.product_id}
-                              base={componentUnit}
+                            <NumberInput
                               value={component.qty}
-                              defaultSmall={
-                                componentUnit !== "pcs" &&
-                                component.qty != null &&
-                                component.qty > 0 &&
-                                component.qty < 1
-                              }
                               onChange={(value) =>
                                 setOptions((prev) =>
                                   prev.map((row, i) =>
@@ -528,7 +521,7 @@ function ModifierGroupEditor({ group }: { group?: ErpModifierGroup }) {
                               {T("сначала выберите продукт", "choose a product first", "chọn sản phẩm trước")}
                             </span>
                           )}
-                        </Field>
+                        </div>
                         <div className="erpModCompRemove">
                           <button
                             type="button"
