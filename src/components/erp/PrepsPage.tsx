@@ -434,9 +434,12 @@ function prepNamePayload(
     orderPackContentQty?: number | null;
     orderPackContentUnit?: string;
     staffStockAlertQty?: number | null;
+    baseUnit?: ErpUnit | null;
   },
 ) {
   const showInOrders = extras?.showInOrders ?? Boolean(product.staff_listed);
+  const baseUnit = extras && Object.prototype.hasOwnProperty.call(extras, "baseUnit") ? extras.baseUnit ?? null : product.base_unit;
+  const staffUnit = !product.staff_unit || product.staff_unit === product.base_unit ? baseUnit : product.staff_unit;
   const alertQty =
     extras && Object.prototype.hasOwnProperty.call(extras, "staffStockAlertQty")
       ? extras.staffStockAlertQty
@@ -447,7 +450,7 @@ function prepNamePayload(
     name_en: nameEn.trim(),
     name_vn: nameVn.trim(),
     names: extraNamesOnly(names),
-    base_unit: product.base_unit,
+    base_unit: baseUnit,
     category_id: product.category_id,
     unit_weight_kg: pieceWeight,
     brand: product.brand ?? "",
@@ -457,7 +460,7 @@ function prepNamePayload(
     staff_listed: showInOrders,
     staff: {
       listed: showInOrders,
-      unit: product.staff_unit || product.base_unit || null,
+      unit: staffUnit,
       pack: product.staff_pack ?? null,
       supplier_id: product.staff_supplier_id ?? null,
       item_no: product.staff_item_no ?? null,
@@ -555,6 +558,7 @@ function RecipeEditor({ state, product, from }: { state: ErpState; product: ErpP
   const [staffStockAlertQty, setStaffStockAlertQty] = useState<number | null>(
     product.staff_stock_alert_qty ?? null,
   );
+  const [unit, setUnit] = useState<ErpUnit | "">(product.base_unit ?? "");
   const [composeOpen, setComposeOpen] = useState(true);
   const [cutsOpen, setCutsOpen] = useState<Set<number>>(new Set());
   const [sheetBusy, setSheetBusy] = useState(false);
@@ -569,7 +573,6 @@ function RecipeEditor({ state, product, from }: { state: ErpState; product: ErpP
     () => cyclicComponentIds(state.recipes, product.id, state.products.map((item) => item.id)),
     [state.recipes, state.products, product.id],
   );
-  const unit = product.base_unit;
   const dirty = editing && prepFormBaseline(form) !== baseline;
   const namesDirty =
     nameEn.trim() !== product.name_en.trim() ||
@@ -582,7 +585,8 @@ function RecipeEditor({ state, product, from }: { state: ErpState; product: ErpP
     (orderPackContentQty ?? null) !== (product.order_pack_content_qty ?? null) ||
     orderPackContentUnit.trim() !== String(product.order_pack_content_unit ?? "").trim() ||
     (staffStockAlertQty ?? null) !== (product.staff_stock_alert_qty ?? null);
-  const productDirty = namesDirty || pieceDirty || ordersDirty;
+  const unitDirty = (unit || null) !== (product.base_unit || null);
+  const productDirty = namesDirty || pieceDirty || ordersDirty || unitDirty;
   useDirtyGuard(dirty || productDirty);
 
   useEffect(() => {
@@ -602,6 +606,7 @@ function RecipeEditor({ state, product, from }: { state: ErpState; product: ErpP
     setOrderPackContentUnit(product.order_pack_content_unit ?? "");
     setStaffStockAlertQty(product.staff_stock_alert_qty ?? null);
     setPieceWeight(product.unit_weight_kg);
+    setUnit(product.base_unit ?? "");
   }, [recipes, product, viewId]);
 
   const open = (recipe: ErpRecipe) => {
@@ -650,7 +655,7 @@ function RecipeEditor({ state, product, from }: { state: ErpState; product: ErpP
   const storagePayload = serializeStorageOptions(form.storageOptions);
 
   const publishInput = (): PrepPublishInput => ({
-    product: { ...product, name_en: nameEn, name_vn: nameVn, names, unit_weight_kg: pieceWeight },
+    product: { ...product, name_en: nameEn, name_vn: nameVn, names, unit_weight_kg: pieceWeight, base_unit: unit || null },
     kind: form.kind,
     cardNo: form.card_no,
     cardDate: form.card_date,
@@ -689,6 +694,7 @@ function RecipeEditor({ state, product, from }: { state: ErpState; product: ErpP
           orderPackContentQty,
           orderPackContentUnit,
           staffStockAlertQty,
+          baseUnit: unit || null,
         }),
       },
       quiet ? false : T("Карточка сохранена", "Card saved", "Đã lưu thẻ"),
@@ -836,7 +842,7 @@ function RecipeEditor({ state, product, from }: { state: ErpState; product: ErpP
         title={productTitle({ ...product, name_en: nameEn, name_vn: nameVn, names })}
         sub={
           active
-            ? `${T("Действующая версия", "Active version", "Phiên bản đang dùng")} v${active.version} · ${T("выход", "yield", "sản lượng")} ${yieldText(active, unit)}`
+            ? `${T("Действующая версия", "Active version", "Phiên bản đang dùng")} v${active.version} · ${T("выход", "yield", "sản lượng")} ${yieldText(active, unit || null)}`
             : T("Нет действующей рецептуры", "No active recipe yet", "Chưa có công thức đang dùng")
         }
         actions={
@@ -862,7 +868,9 @@ function RecipeEditor({ state, product, from }: { state: ErpState; product: ErpP
         cardNo={form.card_no}
         cardDate={form.card_date}
         photo={form.photo}
+        unit={unit}
         readOnly={readOnly}
+        onUnit={setUnit}
         onKind={(value) => {
           setEditing(true);
           set("kind", value);
@@ -1057,7 +1065,7 @@ function RecipeEditor({ state, product, from }: { state: ErpState; product: ErpP
                 onChange={(v) => set("yield_qty", v === null ? null : Math.max(0, Math.round(v)))}
               />
             ) : (
-              <QtyInput base={unit} value={form.yield_qty} disabled={readOnly} defaultSmall onChange={(v) => set("yield_qty", v)} />
+              <QtyInput base={unit || null} value={form.yield_qty} disabled={readOnly} defaultSmall onChange={(v) => set("yield_qty", v)} />
             )}
           </Field>
           {net.kg > 0 ? (
@@ -1328,6 +1336,7 @@ function RecipeEditor({ state, product, from }: { state: ErpState; product: ErpP
               setNameVn(product.name_vn ?? "");
               setNames(extraNamesOnly(product.names));
               setPieceWeight(product.unit_weight_kg);
+              setUnit(product.base_unit ?? "");
             }}
           >
             {T("Отменить изменения", "Discard changes", "Hủy thay đổi")}

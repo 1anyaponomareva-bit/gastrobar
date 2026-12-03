@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { contentLangLabel, shownContentLangs } from "@/lib/erp/contentLang";
+import type { ErpUnit } from "@/lib/erp/costing";
 import type { RecipeStepDraft } from "@/lib/erp/recipeCard";
 import {
   addLangToSteps,
@@ -174,8 +175,10 @@ export function PrepCardHeader({
   cardNo,
   cardDate,
   photo,
+  unit,
   readOnly,
   onKind,
+  onUnit,
   onNameEn,
   onNameVn,
   onNames,
@@ -191,8 +194,10 @@ export function PrepCardHeader({
   cardNo: string;
   cardDate: string;
   photo: string;
+  unit: ErpUnit | "";
   readOnly: boolean;
   onKind: (value: PrepCardKind) => void;
+  onUnit: (value: ErpUnit | "") => void;
   onNameEn: (value: string) => void;
   onNameVn: (value: string) => void;
   onNames: (value: Record<string, string>) => void;
@@ -230,6 +235,25 @@ export function PrepCardHeader({
                 {tabOptionLabel(tab)}
               </option>
             ))}
+          </select>
+        </Field>
+        <Field
+          label={T("Единица учёта", "Stock unit", "Đơn vị")}
+          hint={T(
+            "Можно сменить после сохранения, пока полуфабрикат не на складе и не входит в другие рецепты.",
+            "You can change it after saving, until the product is in stock or used in another recipe.",
+            "Có thể đổi sau khi lưu, cho đến khi có tồn kho hoặc dùng trong công thức khác.",
+          )}
+        >
+          <select
+            value={unit}
+            data-testid="prep-base-unit"
+            onChange={(event) => onUnit(event.target.value as ErpUnit | "")}
+          >
+            {!unit ? <option value="">{T("— выберите —", "— choose —", "— chọn —")}</option> : null}
+            <option value="kg">{T("килограммы (кг)", "kilograms (kg)", "kilôgam (kg)")}</option>
+            <option value="l">{T("литры (л)", "litres (l)", "lít (l)")}</option>
+            <option value="pcs">{T("штуки (шт)", "pieces (pcs)", "cái")}</option>
           </select>
         </Field>
       </div>
