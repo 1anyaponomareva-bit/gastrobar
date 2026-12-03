@@ -999,17 +999,41 @@ button.erpBack {
   overflow: hidden;
 }
 
-/* Portaled to body — escapes MenuFormShell sticky save stacking context. */
+/* Portaled to document.body — outside .erp, so theme vars must be restated
+   or background/border become invalid and the panel goes transparent. */
 .erpIngDrop.erpIngDropFixed {
+  --erp-card: #ffffff;
+  --erp-text: #1d1d1b;
+  --erp-muted: #6b675f;
+  --erp-line: #e6e2da;
+  --erp-soft: #faf9f6;
+  --erp-accent: #e2471f;
+  --erp-accent-soft: #fdeee8;
+  position: fixed;
+  left: 0;
   right: auto;
+  top: 0;
   z-index: 90;
   max-width: min(360px, calc(100vw - 16px));
+  color: #1d1d1b;
+  background-color: #ffffff;
+  background: #ffffff;
+  border: 1px solid #e6e2da;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.16);
+  opacity: 1;
 }
 
 .erpIngDrop.erpIngDropFixed .erpIngList {
   flex: 1 1 auto;
   min-height: 0;
   max-height: none;
+  background: #ffffff;
+}
+
+.erpIngDrop.erpIngDropFixed .erpPickerSearch {
+  background: #ffffff;
+  color: var(--erp-text);
+  border: 1px solid #d6d1c7;
 }
 
 .erpIngDrop .erpPickerSearch {
