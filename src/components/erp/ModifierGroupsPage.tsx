@@ -458,69 +458,87 @@ function ModifierGroupEditor({ group }: { group?: ErpModifierGroup }) {
                 <h3 style={{ marginTop: 12 }}>{T("Компоненты рецепта", "Recipe components", "Thành phần công thức")}</h3>
                 {option.components.map((component, ci) => {
                   const componentUnit = unitOf(state, component.product_id);
+                  const unitHint = !component.product_id
+                    ? null
+                    : componentUnit ? (
+                        <small className="erpCellSub erpModCompHint">
+                          {T("Ед. изм.", "Unit", "Đơn vị")}: {unitLabel(componentUnit)}
+                        </small>
+                      ) : (
+                        <small className="erpCellSub erpModCompHint">
+                          <span className="erpBadge warn">
+                            {T(
+                              "выберите единицу в карточке продукта",
+                              "choose a unit on the product card",
+                              "chọn đơn vị trên thẻ sản phẩm",
+                            )}
+                          </span>
+                        </small>
+                      );
                   return (
-                    <div key={component.id ?? `c-${index}-${ci}`} className="erpGrid two" style={{ marginTop: 8 }}>
-                      <Field label={T("Продукт", "Product", "Sản phẩm")}>
-                        <IngredientPicker
-                          state={state}
-                          value={component.product_id}
-                          onChange={(productId) =>
-                            setOptions((prev) =>
-                              prev.map((row, i) =>
-                                i === index
-                                  ? {
-                                      ...row,
-                                      components: row.components.map((c, j) =>
-                                        j === ci ? { ...c, product_id: productId, unit: unitOf(state, productId) } : c,
-                                      ),
-                                    }
-                                  : row,
-                              ),
-                            )
-                          }
-                        />
-                        {component.product_id ? (
-                          componentUnit ? (
-                            <small className="erpCellSub">
-                              {T("Ед. изм.", "Unit", "Đơn vị")}: {unitLabel(componentUnit)}
-                            </small>
-                          ) : (
-                            <small className="erpCellSub">
-                              <span className="erpBadge warn">
-                                {T(
-                                  "выберите единицу в карточке продукта",
-                                  "choose a unit on the product card",
-                                  "chọn đơn vị trên thẻ sản phẩm",
-                                )}
-                              </span>
-                            </small>
-                          )
-                        ) : null}
-                      </Field>
-                      <div>
-                        {component.product_id ? (
-                          <QtyInput
-                            base={componentUnit}
-                            value={component.qty}
-                            defaultSmall={componentUnit !== "pcs"}
-                            onChange={(value) =>
+                    <div key={component.id ?? `c-${index}-${ci}`} className="erpModComp">
+                      <div className="erpModCompRow">
+                        <Field label={T("Продукт", "Product", "Sản phẩm")}>
+                          <IngredientPicker
+                            state={state}
+                            value={component.product_id}
+                            onChange={(productId) =>
                               setOptions((prev) =>
                                 prev.map((row, i) =>
                                   i === index
                                     ? {
                                         ...row,
-                                        components: row.components.map((c, j) => (j === ci ? { ...c, qty: value } : c)),
+                                        components: row.components.map((c, j) =>
+                                          j === ci ? { ...c, product_id: productId, unit: unitOf(state, productId) } : c,
+                                        ),
                                       }
                                     : row,
                                 ),
                               )
                             }
                           />
-                        ) : (
-                          <span className="erpMuted">
-                            {T("сначала выберите продукт", "choose a product first", "chọn sản phẩm trước")}
-                          </span>
-                        )}
+                        </Field>
+                        <Field label={T("Кол-во", "Qty", "SL")}>
+                          {component.product_id ? (
+                            <QtyInput
+                              base={componentUnit}
+                              value={component.qty}
+                              defaultSmall={componentUnit !== "pcs"}
+                              onChange={(value) =>
+                                setOptions((prev) =>
+                                  prev.map((row, i) =>
+                                    i === index
+                                      ? {
+                                          ...row,
+                                          components: row.components.map((c, j) => (j === ci ? { ...c, qty: value } : c)),
+                                        }
+                                      : row,
+                                  ),
+                                )
+                              }
+                            />
+                          ) : (
+                            <span className="erpMuted erpModCompPlaceholder">
+                              {T("сначала выберите продукт", "choose a product first", "chọn sản phẩm trước")}
+                            </span>
+                          )}
+                        </Field>
+                        <div className="erpModCompRemove">
+                          <button
+                            type="button"
+                            className="erpBtn"
+                            onClick={() =>
+                              setOptions((prev) =>
+                                prev.map((row, i) =>
+                                  i === index ? { ...row, components: row.components.filter((_, j) => j !== ci) } : row,
+                                ),
+                              )
+                            }
+                          >
+                            {T("Убрать компонент", "Remove component", "Xóa thành phần")}
+                          </button>
+                        </div>
+                        {unitHint}
                       </div>
                       {(option.operation_type === "replace" || option.operation_type === "remove") && (
                         <Field label={T("Цель замены/удаления", "Replace/remove target", "Mục tiêu thay/gỡ")}>
@@ -544,21 +562,6 @@ function ModifierGroupEditor({ group }: { group?: ErpModifierGroup }) {
                           />
                         </Field>
                       )}
-                      <div className="erpActions">
-                        <button
-                          type="button"
-                          className="erpBtn"
-                          onClick={() =>
-                            setOptions((prev) =>
-                              prev.map((row, i) =>
-                                i === index ? { ...row, components: row.components.filter((_, j) => j !== ci) } : row,
-                              ),
-                            )
-                          }
-                        >
-                          {T("Убрать компонент", "Remove component", "Xóa thành phần")}
-                        </button>
-                      </div>
                     </div>
                   );
                 })}

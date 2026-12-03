@@ -816,6 +816,7 @@ button.erpBack {
 
 .erpQty {
   display: flex;
+  align-items: center;
   gap: 6px;
   min-width: 0;
 }
@@ -828,6 +829,61 @@ button.erpBack {
 .erpQty select {
   width: 74px;
   flex: none;
+}
+
+/* Modifier option recipe component: Product + Qty + Remove on one baseline. */
+.erpModComp {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+  min-width: 0;
+}
+
+.erpModCompRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(140px, 200px) auto;
+  gap: 8px 14px;
+  align-items: end;
+  min-width: 0;
+}
+
+.erpModCompRow > .erpField {
+  margin: 0;
+}
+
+.erpModCompHint {
+  grid-column: 1;
+  margin: 0;
+}
+
+.erpModCompRemove {
+  display: flex;
+  align-items: flex-end;
+  margin: 0;
+}
+
+.erpModCompRemove .erpBtn {
+  min-height: 42px;
+  white-space: nowrap;
+}
+
+.erpModCompPlaceholder {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+}
+
+@media (max-width: 760px) {
+  .erpModCompRow {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .erpModCompRemove .erpBtn {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 .erpUnit {
@@ -862,8 +918,19 @@ button.erpBack {
   z-index: 1;
 }
 
+/* Above sticky .erpMenuSave (z-index: 6) so the dropdown overlays the save bar
+   instead of being sliced by its white background. Do not lift ancestor cards —
+   that would paint card chrome over the orange Save button. */
 .erpIngPicker.open {
-  z-index: 6;
+  z-index: 30;
+}
+
+.erpCard:has(.erpIngPicker.open),
+.erpMenuFormBody:has(.erpIngPicker.open),
+.erpModComp:has(.erpIngPicker.open),
+.erpModCompRow:has(.erpIngPicker.open),
+.erpField:has(.erpIngPicker.open) {
+  overflow: visible;
 }
 
 .erpIngField {
