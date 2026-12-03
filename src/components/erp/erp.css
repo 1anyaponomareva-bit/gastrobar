@@ -1023,10 +1023,20 @@ button.erpBack {
   opacity: 1;
 }
 
+/* Header (kind + category chips + search) must not flex-shrink under
+   max-height — that was clipping chips to a 1px red/grey outline. */
+.erpIngDrop.erpIngDropFixed .erpIngCats,
+.erpIngDrop.erpIngDropFixed .erpPickerSearch {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
 .erpIngDrop.erpIngDropFixed .erpIngList {
   flex: 1 1 auto;
-  min-height: 0;
+  min-height: 80px;
   max-height: none;
+  overflow-x: hidden;
+  overflow-y: auto;
   background: #ffffff;
 }
 

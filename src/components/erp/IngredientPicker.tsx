@@ -25,13 +25,14 @@ function dropPlace(rootEl: HTMLElement | null): CSSProperties | undefined {
   const gap = 4;
   const spaceBelow = window.innerHeight - box.bottom - gap;
   const spaceAbove = box.top - gap;
-  const openUp = spaceBelow < 260 && spaceAbove > spaceBelow;
-  const maxHeight = Math.min(360, openUp ? spaceAbove : spaceBelow, window.innerHeight - 16);
+  const openUp = spaceBelow < 280 && spaceAbove > spaceBelow;
+  const maxHeight = Math.min(420, openUp ? spaceAbove : spaceBelow, window.innerHeight - 16);
   return {
     position: "fixed",
     left,
     width,
-    maxHeight: Math.max(160, maxHeight),
+    /* Room for kind+category chip rows + search; list scrolls inside. */
+    maxHeight: Math.max(240, maxHeight),
     zIndex: 90,
     ...(openUp
       ? { bottom: window.innerHeight - box.top + gap, top: "auto" }
