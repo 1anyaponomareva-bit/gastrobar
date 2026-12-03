@@ -16,7 +16,7 @@ import { useErp } from "./ErpShell";
 import { IngredientPicker } from "./IngredientPicker";
 import { MenuFormShell } from "./MenuFormShell";
 import { MENU_HREFS } from "./menuNav";
-import { Empty, Field, NavLink, NumberInput, T, unitOf } from "./ui";
+import { Empty, Field, NavLink, NumberInput, QtyInput, T, unitLabel, unitOf } from "./ui";
 
 type GroupRow = ErpModifierGroup & { optionCount: number; dishCount: number };
 
@@ -342,7 +342,7 @@ function ModifierGroupEditor({ group }: { group?: ErpModifierGroup }) {
             id: c.id,
             product_id: c.product_id,
             qty: c.qty,
-            unit: c.unit || unitOf(state, c.product_id) || undefined,
+            unit: unitOf(state, c.product_id) || c.unit || undefined,
             operation_type: c.operation_type || null,
             replacement_target_product_id: c.replacement_target_product_id || null,
             sort: c.sort || (ci + 1) * 10,
@@ -456,47 +456,14 @@ function ModifierGroupEditor({ group }: { group?: ErpModifierGroup }) {
             {option.operation_type !== "preference" ? (
               <>
                 <h3 style={{ marginTop: 12 }}>{T("Компоненты рецепта", "Recipe components", "Thành phần công thức")}</h3>
-                {option.components.map((component, ci) => (
-                  <div key={component.id ?? `c-${index}-${ci}`} className="erpGrid two" style={{ marginTop: 8 }}>
-                    <Field label={T("Продукт", "Product", "Sản phẩm")}>
-                      <IngredientPicker
-                        state={state}
-                        value={component.product_id}
-                        onChange={(productId) =>
-                          setOptions((prev) =>
-                            prev.map((row, i) =>
-                              i === index
-                                ? {
-                                    ...row,
-                                    components: row.components.map((c, j) =>
-                                      j === ci ? { ...c, product_id: productId, unit: unitOf(state, productId) } : c,
-                                    ),
-                                  }
-                                : row,
-                            ),
-                          )
-                        }
-                      />
-                    </Field>
-                    <Field label={T("Кол-во", "Qty", "SL")}>
-                      <NumberInput
-                        value={component.qty}
-                        onChange={(value) =>
-                          setOptions((prev) =>
-                            prev.map((row, i) =>
-                              i === index
-                                ? { ...row, components: row.components.map((c, j) => (j === ci ? { ...c, qty: value } : c)) }
-                                : row,
-                            ),
-                          )
-                        }
-                      />
-                    </Field>
-                    {(option.operation_type === "replace" || option.operation_type === "remove") && (
-                      <Field label={T("Цель замены/удаления", "Replace/remove target", "Mục tiêu thay/gỡ")}>
+                {option.components.map((component, ci) => {
+                  const componentUnit = unitOf(state, component.product_id);
+                  return (
+                    <div key={component.id ?? `c-${index}-${ci}`} className="erpGrid two" style={{ marginTop: 8 }}>
+                      <Field label={T("Продукт", "Product", "Sản phẩm")}>
                         <IngredientPicker
                           state={state}
-                          value={component.replacement_target_product_id}
+                          value={component.product_id}
                           onChange={(productId) =>
                             setOptions((prev) =>
                               prev.map((row, i) =>
@@ -504,7 +471,7 @@ function ModifierGroupEditor({ group }: { group?: ErpModifierGroup }) {
                                   ? {
                                       ...row,
                                       components: row.components.map((c, j) =>
-                                        j === ci ? { ...c, replacement_target_product_id: productId } : c,
+                                        j === ci ? { ...c, product_id: productId, unit: unitOf(state, productId) } : c,
                                       ),
                                     }
                                   : row,
@@ -512,25 +479,89 @@ function ModifierGroupEditor({ group }: { group?: ErpModifierGroup }) {
                             )
                           }
                         />
-                      </Field>
-                    )}
-                    <div className="erpActions">
-                      <button
-                        type="button"
-                        className="erpBtn"
-                        onClick={() =>
-                          setOptions((prev) =>
-                            prev.map((row, i) =>
-                              i === index ? { ...row, components: row.components.filter((_, j) => j !== ci) } : row,
-                            ),
+                        {component.product_id ? (
+                          componentUnit ? (
+                            <small className="erpCellSub">
+                              {T("Ед. изм.", "Unit", "Đơn vị")}: {unitLabel(componentUnit)}
+                            </small>
+                          ) : (
+                            <small className="erpCellSub">
+                              <span className="erpBadge warn">
+                                {T(
+                                  "выберите единицу в карточке продукта",
+                                  "choose a unit on the product card",
+                                  "chọn đơn vị trên thẻ sản phẩm",
+                                )}
+                              </span>
+                            </small>
                           )
-                        }
-                      >
-                        {T("Убрать компонент", "Remove component", "Xóa thành phần")}
-                      </button>
+                        ) : null}
+                      </Field>
+                      <div>
+                        {component.product_id ? (
+                          <QtyInput
+                            base={componentUnit}
+                            value={component.qty}
+                            defaultSmall={componentUnit !== "pcs"}
+                            onChange={(value) =>
+                              setOptions((prev) =>
+                                prev.map((row, i) =>
+                                  i === index
+                                    ? {
+                                        ...row,
+                                        components: row.components.map((c, j) => (j === ci ? { ...c, qty: value } : c)),
+                                      }
+                                    : row,
+                                ),
+                              )
+                            }
+                          />
+                        ) : (
+                          <span className="erpMuted">
+                            {T("сначала выберите продукт", "choose a product first", "chọn sản phẩm trước")}
+                          </span>
+                        )}
+                      </div>
+                      {(option.operation_type === "replace" || option.operation_type === "remove") && (
+                        <Field label={T("Цель замены/удаления", "Replace/remove target", "Mục tiêu thay/gỡ")}>
+                          <IngredientPicker
+                            state={state}
+                            value={component.replacement_target_product_id}
+                            onChange={(productId) =>
+                              setOptions((prev) =>
+                                prev.map((row, i) =>
+                                  i === index
+                                    ? {
+                                        ...row,
+                                        components: row.components.map((c, j) =>
+                                          j === ci ? { ...c, replacement_target_product_id: productId } : c,
+                                        ),
+                                      }
+                                    : row,
+                                ),
+                              )
+                            }
+                          />
+                        </Field>
+                      )}
+                      <div className="erpActions">
+                        <button
+                          type="button"
+                          className="erpBtn"
+                          onClick={() =>
+                            setOptions((prev) =>
+                              prev.map((row, i) =>
+                                i === index ? { ...row, components: row.components.filter((_, j) => j !== ci) } : row,
+                              ),
+                            )
+                          }
+                        >
+                          {T("Убрать компонент", "Remove component", "Xóa thành phần")}
+                        </button>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
                 <div className="erpActions">
                   <button
                     type="button"
