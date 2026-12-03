@@ -16,7 +16,7 @@ import { useErp } from "./ErpShell";
 import { IngredientPicker } from "./IngredientPicker";
 import { MenuFormShell } from "./MenuFormShell";
 import { MENU_HREFS } from "./menuNav";
-import { Empty, Field, NavLink, NumberInput, T, unitLabel, unitOf } from "./ui";
+import { Empty, Field, NavLink, NumberInput, QtyInput, T, unitOf } from "./ui";
 
 type GroupRow = ErpModifierGroup & { optionCount: number; dishCount: number };
 
@@ -458,23 +458,6 @@ function ModifierGroupEditor({ group }: { group?: ErpModifierGroup }) {
                 <h3 style={{ marginTop: 12 }}>{T("Компоненты рецепта", "Recipe components", "Thành phần công thức")}</h3>
                 {option.components.map((component, ci) => {
                   const componentUnit = unitOf(state, component.product_id);
-                  const unitHint = !component.product_id
-                    ? null
-                    : componentUnit ? (
-                        <small className="erpCellSub erpModCompHint">
-                          {T("Ед. изм.", "Unit", "Đơn vị")}: {unitLabel(componentUnit)}
-                        </small>
-                      ) : (
-                        <small className="erpCellSub erpModCompHint">
-                          <span className="erpBadge warn">
-                            {T(
-                              "выберите единицу в карточке продукта",
-                              "choose a unit on the product card",
-                              "chọn đơn vị trên thẻ sản phẩm",
-                            )}
-                          </span>
-                        </small>
-                      );
                   return (
                     <div key={component.id ?? `c-${index}-${ci}`} className="erpModComp">
                       <div className="erpModCompRow">
@@ -498,24 +481,42 @@ function ModifierGroupEditor({ group }: { group?: ErpModifierGroup }) {
                             }
                           />
                         </Field>
-                        {/* Amount only — no «Кол-во» column / unit dropdown; UoM is under Product from card. */}
+                        {/* Unlabeled amount+unit (QtyInput) — no «Кол-во» Field; unit family from card base_unit. */}
                         <div className="erpModCompAmount">
                           {component.product_id ? (
-                            <NumberInput
-                              value={component.qty}
-                              onChange={(value) =>
-                                setOptions((prev) =>
-                                  prev.map((row, i) =>
-                                    i === index
-                                      ? {
-                                          ...row,
-                                          components: row.components.map((c, j) => (j === ci ? { ...c, qty: value } : c)),
-                                        }
-                                      : row,
-                                  ),
-                                )
-                              }
-                            />
+                            componentUnit ? (
+                              <QtyInput
+                                key={component.product_id}
+                                base={componentUnit}
+                                value={component.qty}
+                                defaultSmall={
+                                  componentUnit !== "pcs" &&
+                                  component.qty != null &&
+                                  component.qty > 0 &&
+                                  component.qty < 1
+                                }
+                                onChange={(value) =>
+                                  setOptions((prev) =>
+                                    prev.map((row, i) =>
+                                      i === index
+                                        ? {
+                                            ...row,
+                                            components: row.components.map((c, j) => (j === ci ? { ...c, qty: value } : c)),
+                                          }
+                                        : row,
+                                    ),
+                                  )
+                                }
+                              />
+                            ) : (
+                              <span className="erpBadge warn">
+                                {T(
+                                  "выберите единицу в карточке продукта",
+                                  "choose a unit on the product card",
+                                  "chọn đơn vị trên thẻ sản phẩm",
+                                )}
+                              </span>
+                            )
                           ) : (
                             <span className="erpMuted erpModCompPlaceholder">
                               {T("сначала выберите продукт", "choose a product first", "chọn sản phẩm trước")}
@@ -537,7 +538,6 @@ function ModifierGroupEditor({ group }: { group?: ErpModifierGroup }) {
                             {T("Убрать компонент", "Remove component", "Xóa thành phần")}
                           </button>
                         </div>
-                        {unitHint}
                       </div>
                       {(option.operation_type === "replace" || option.operation_type === "remove") && (
                         <Field label={T("Цель замены/удаления", "Replace/remove target", "Mục tiêu thay/gỡ")}>

@@ -831,7 +831,7 @@ button.erpBack {
   flex: none;
 }
 
-/* Modifier option recipe: Product + amount (no «Кол-во» column) + Remove. */
+/* Modifier option recipe: Product + unlabeled QtyInput (amount+unit) + Remove. */
 .erpModComp {
   display: flex;
   flex-direction: column;
@@ -842,7 +842,7 @@ button.erpBack {
 
 .erpModCompRow {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(88px, 120px) auto;
+  grid-template-columns: minmax(0, 1fr) minmax(150px, 200px) auto;
   gap: 8px 14px;
   align-items: end;
   min-width: 0;
@@ -859,14 +859,23 @@ button.erpBack {
   margin: 0;
 }
 
-.erpModCompAmount input {
+.erpModCompAmount .erpQty {
+  flex-wrap: nowrap;
   width: 100%;
   min-height: 42px;
 }
 
-.erpModCompHint {
-  grid-column: 1;
-  margin: 0;
+.erpModCompAmount .erpQty input {
+  flex: 1 1 auto;
+  min-width: 64px;
+  width: 0;
+  min-height: 42px;
+}
+
+.erpModCompAmount .erpQty select,
+.erpModCompAmount .erpQty .erpUnit {
+  flex: none;
+  min-height: 42px;
 }
 
 .erpModCompRemove {
