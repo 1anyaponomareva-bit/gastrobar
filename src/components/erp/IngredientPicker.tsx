@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 import { productTitle } from "@/lib/erp/costing";
 import {
   compositionCategoryIds,
@@ -29,11 +30,14 @@ export function IngredientPicker({
   excludeIds?: readonly string[];
 }) {
   const root = useRef<HTMLDivElement>(null);
+  const dropRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [kind, setKind] = useState<CompositionKindFilter>(KIND_ALL);
   const [category, setCategory] = useState("all");
   const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState<CSSProperties | undefined>(undefined);
+  const [portalReady, setPortalReady] = useState(false);
   const selected = value ? state.products.find((product) => product.id === value) : undefined;
   const placeholder = T("Найти ингредиент или п/ф…", "Find an ingredient or prep…", "Tìm nguyên liệu hoặc bán TP…");
   const skipped = excludeIds ?? [];
@@ -67,9 +71,49 @@ export function IngredientPicker({
   );
 
   useEffect(() => {
+    setPortalReady(true);
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const updatePlace = () => {
+      const box = root.current?.getBoundingClientRect();
+      if (!box) return;
+      const width = Math.max(box.width, Math.min(360, window.innerWidth - 16));
+      let left = box.left;
+      if (left + width > window.innerWidth - 8) left = Math.max(8, window.innerWidth - 8 - width);
+      if (left < 8) left = 8;
+      const gap = 4;
+      const spaceBelow = window.innerHeight - box.bottom - gap;
+      const spaceAbove = box.top - gap;
+      const openUp = spaceBelow < 260 && spaceAbove > spaceBelow;
+      const maxHeight = Math.min(360, openUp ? spaceAbove : spaceBelow, window.innerHeight - 16);
+      setPlace({
+        position: "fixed",
+        left,
+        width,
+        maxHeight: Math.max(160, maxHeight),
+        zIndex: 90,
+        ...(openUp
+          ? { bottom: window.innerHeight - box.top + gap, top: "auto" }
+          : { top: box.bottom + gap, bottom: "auto" }),
+      });
+    };
+    updatePlace();
+    window.addEventListener("resize", updatePlace);
+    window.addEventListener("scroll", updatePlace, true);
+    return () => {
+      window.removeEventListener("resize", updatePlace);
+      window.removeEventListener("scroll", updatePlace, true);
+    };
+  }, [open, matches.length, kind, category, query]);
+
+  useEffect(() => {
     if (!open) return;
     const onDown = (event: PointerEvent) => {
-      if (!root.current?.contains(event.target as Node)) setOpen(false);
+      const target = event.target as Node;
+      if (root.current?.contains(target) || dropRef.current?.contains(target)) return;
+      setOpen(false);
     };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") setOpen(false);
@@ -101,6 +145,89 @@ export function IngredientPicker({
       ? T("п/ф", "prep", "bán TP")
       : T("сырьё", "ingredient", "NL");
 
+  const dropdown = open ? (
+    <div className="erpIngDrop erpIngDropFixed" ref={dropRef} style={place}>
+      <div className="erpIngCats" role="tablist" aria-label={T("Тип", "Type", "Loại")} data-testid="composition-kind-tabs">
+        {kindTabs.map((tab) => (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={kind === tab.id}
+            className={`erpIngChip ${kind === tab.id ? "on" : ""}`}
+            onMouseDown={(event) => event.preventDefault()}
+            onClick={() => {
+              setKind(tab.id);
+              setCategory("all");
+            }}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+      {chips.length > 1 ? (
+        <div className="erpIngCats" role="tablist" aria-label={T("Категория", "Category", "Nhóm")}>
+          {chips.map((chip) => (
+            <button
+              key={chip.id}
+              type="button"
+              role="tab"
+              aria-selected={category === chip.id}
+              className={`erpIngChip ${category === chip.id ? "on" : ""}`}
+              onMouseDown={(event) => event.preventDefault()}
+              onClick={() => setCategory(chip.id)}
+            >
+              {chip.label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+      <input
+        ref={searchRef}
+        className="erpPickerSearch"
+        type="search"
+        value={query}
+        placeholder={placeholder}
+        aria-label={T("Поиск состава", "Composition search", "Tìm thành phần")}
+        autoComplete="off"
+        onChange={(event) => setQuery(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            if (matches[0]) pick(matches[0].id);
+          }
+        }}
+      />
+      <ul className="erpIngList" role="listbox">
+        {matches.length ? (
+          matches.map((product) => (
+            <li key={product.id}>
+              <button
+                type="button"
+                role="option"
+                aria-selected={product.id === value}
+                className={product.id === value ? "on" : ""}
+                onClick={() => pick(product.id)}
+              >
+                <span className="erpIngRow">
+                  <span className="erpIngRowName">
+                    {productTitle(product)}
+                    {product.base_unit ? ` (${unitLabel(product.base_unit)})` : ""}
+                  </span>
+                  <span className={`erpIngKind ${compositionKindOf(product.type) === "prep" ? "prep" : ""}`}>
+                    {kindLabel(product.type)}
+                  </span>
+                </span>
+              </button>
+            </li>
+          ))
+        ) : (
+          <li className="erpIngEmpty">{T("Ничего не найдено", "No matches", "Không tìm thấy")}</li>
+        )}
+      </ul>
+    </div>
+  ) : null;
+
   return (
     <div className={`erpIngPicker${open ? " open" : ""}`} ref={root}>
       <button
@@ -113,88 +240,7 @@ export function IngredientPicker({
       >
         {selected ? productTitle(selected) : placeholder}
       </button>
-      {open ? (
-        <div className="erpIngDrop">
-          <div className="erpIngCats" role="tablist" aria-label={T("Тип", "Type", "Loại")} data-testid="composition-kind-tabs">
-            {kindTabs.map((tab) => (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={kind === tab.id}
-                className={`erpIngChip ${kind === tab.id ? "on" : ""}`}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => {
-                  setKind(tab.id);
-                  setCategory("all");
-                }}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-          {chips.length > 1 ? (
-            <div className="erpIngCats" role="tablist" aria-label={T("Категория", "Category", "Nhóm")}>
-              {chips.map((chip) => (
-                <button
-                  key={chip.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={category === chip.id}
-                  className={`erpIngChip ${category === chip.id ? "on" : ""}`}
-                  onMouseDown={(event) => event.preventDefault()}
-                  onClick={() => setCategory(chip.id)}
-                >
-                  {chip.label}
-                </button>
-              ))}
-            </div>
-          ) : null}
-          <input
-            ref={searchRef}
-            className="erpPickerSearch"
-            type="search"
-            value={query}
-            placeholder={placeholder}
-            aria-label={T("Поиск состава", "Composition search", "Tìm thành phần")}
-            autoComplete="off"
-            onChange={(event) => setQuery(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === "Enter") {
-                event.preventDefault();
-                if (matches[0]) pick(matches[0].id);
-              }
-            }}
-          />
-          <ul className="erpIngList" role="listbox">
-            {matches.length ? (
-              matches.map((product) => (
-                <li key={product.id}>
-                  <button
-                    type="button"
-                    role="option"
-                    aria-selected={product.id === value}
-                    className={product.id === value ? "on" : ""}
-                    onClick={() => pick(product.id)}
-                  >
-                    <span className="erpIngRow">
-                      <span className="erpIngRowName">
-                        {productTitle(product)}
-                        {product.base_unit ? ` (${unitLabel(product.base_unit)})` : ""}
-                      </span>
-                      <span className={`erpIngKind ${compositionKindOf(product.type) === "prep" ? "prep" : ""}`}>
-                        {kindLabel(product.type)}
-                      </span>
-                    </span>
-                  </button>
-                </li>
-              ))
-            ) : (
-              <li className="erpIngEmpty">{T("Ничего не найдено", "No matches", "Không tìm thấy")}</li>
-            )}
-          </ul>
-        </div>
-      ) : null}
+      {portalReady && dropdown ? createPortal(dropdown, document.body) : null}
     </div>
   );
 }

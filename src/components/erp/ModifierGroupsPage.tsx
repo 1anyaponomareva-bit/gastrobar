@@ -501,9 +501,15 @@ function ModifierGroupEditor({ group }: { group?: ErpModifierGroup }) {
                         <Field label={T("Кол-во", "Qty", "SL")}>
                           {component.product_id ? (
                             <QtyInput
+                              key={component.product_id}
                               base={componentUnit}
                               value={component.qty}
-                              defaultSmall={componentUnit !== "pcs"}
+                              defaultSmall={
+                                componentUnit !== "pcs" &&
+                                component.qty != null &&
+                                component.qty > 0 &&
+                                component.qty < 1
+                              }
                               onChange={(value) =>
                                 setOptions((prev) =>
                                   prev.map((row, i) =>

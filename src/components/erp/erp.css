@@ -842,7 +842,7 @@ button.erpBack {
 
 .erpModCompRow {
   display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(140px, 200px) auto;
+  grid-template-columns: minmax(0, 1.5fr) minmax(168px, 220px) auto;
   gap: 8px 14px;
   align-items: end;
   min-width: 0;
@@ -850,6 +850,24 @@ button.erpBack {
 
 .erpModCompRow > .erpField {
   margin: 0;
+}
+
+/* Keep qty number + unit select on one row (narrow columns used to wrap
+   the empty input above «г/мл», which looked like a blank line). */
+.erpModComp .erpQty {
+  flex-wrap: nowrap;
+  width: 100%;
+}
+
+.erpModComp .erpQty input {
+  flex: 1 1 auto;
+  min-width: 64px;
+  width: 0;
+}
+
+.erpModComp .erpQty select,
+.erpModComp .erpQty .erpUnit {
+  flex: none;
 }
 
 .erpModCompHint {
@@ -918,11 +936,10 @@ button.erpBack {
   z-index: 1;
 }
 
-/* Above sticky .erpMenuSave (z-index: 6) so the dropdown overlays the save bar
-   instead of being sliced by its white background. Do not lift ancestor cards —
-   that would paint card chrome over the orange Save button. */
+/* Trigger stays in-flow; the open list is portaled to document.body
+   (.erpIngDropFixed) so sticky .erpMenuSave cannot cover it. */
 .erpIngPicker.open {
-  z-index: 30;
+  z-index: 2;
 }
 
 .erpCard:has(.erpIngPicker.open),
@@ -980,6 +997,19 @@ button.erpBack {
   background: var(--erp-card);
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
   overflow: hidden;
+}
+
+/* Portaled to body — escapes MenuFormShell sticky save stacking context. */
+.erpIngDrop.erpIngDropFixed {
+  right: auto;
+  z-index: 90;
+  max-width: min(360px, calc(100vw - 16px));
+}
+
+.erpIngDrop.erpIngDropFixed .erpIngList {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: none;
 }
 
 .erpIngDrop .erpPickerSearch {
