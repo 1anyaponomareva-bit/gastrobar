@@ -458,7 +458,32 @@ export async function POST(request: Request) {
         const id = await rpc<string>("erp_save_dish", { p: dish, p_actor: actor });
         await timing.time("db", applyTypedLineNets("erp_dish_lines", "dish_id", id, dish));
         await applyExtraNames(rpc, "dish", id, dish);
-        return timing.json({ id, patch: await fresh(["dishes"]) });
+        return timing.json({ id, patch: await fresh(["dishes", "modifierGroups"]) });
+      }
+      case "saveModifierGroup": {
+        const group = object(a.group, "group");
+        const id = await rpc<string>("erp_save_modifier_group", { p: group, p_actor: actor });
+        return timing.json({ id, patch: await fresh(["modifierGroups", "dishes"]) });
+      }
+      case "archiveModifierGroup": {
+        await rpc("erp_archive_modifier_group", {
+          p_id: uuid(a.id),
+          p_actor: actor,
+          p_archived: a.archived !== false,
+        });
+        return timing.json({ ok: true, patch: await fresh(["modifierGroups", "dishes"]) });
+      }
+      case "saveDishModifierLinks": {
+        const links = object(a.links, "links");
+        const id = await rpc<string>("erp_save_dish_modifier_links", { p: links, p_actor: actor });
+        return timing.json({ id, patch: await fresh(["dishes", "modifierGroups"]) });
+      }
+      case "validateDishModifierSelection": {
+        const result = await rpc("erp_validate_dish_modifier_selection", {
+          p_dish: uuid(a.dishId),
+          p_selection: a.selection ?? [],
+        });
+        return timing.json({ result, patch: {} });
       }
       case "recordDishCostSnapshot": {
         const id = await rpc<number>("erp_record_dish_cost_snapshot", {

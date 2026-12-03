@@ -9,8 +9,13 @@ import type {
 import type { ErpLegalEntity, ErpSalesDocument, ErpSalesLine, ErpSalesSourceLink } from "./sales";
 import type {
   ErpDish,
+  ErpDishModifierGroupLink,
+  ErpDishModifierOptionOverride,
   ErpDocument,
   ErpLocation,
+  ErpModifierGroup,
+  ErpModifierOption,
+  ErpModifierOptionComponent,
   ErpPrepTab,
   ErpProductCostQuote,
   ErpRecipe,
@@ -38,6 +43,7 @@ export const ALL_PARTS: StatePart[] = [
   "recipes",
   "dishes",
   "prepTabs",
+  "modifierGroups",
   "writeoffReasons",
   "costSources",
   "financeAccounts",
@@ -169,6 +175,34 @@ async function loadPart(part: StatePart): Promise<unknown> {
       return check(await db.from("erp_stock").select("*").limit(20000));
     case "writeoffReasons":
       return check(await db.from("erp_writeoff_reasons").select("*").order("sort"));
+    case "modifierGroups": {
+      const [groups, options, components] = await Promise.all([
+        db.from("erp_modifier_groups").select("*").order("sort").order("code").limit(5000),
+        db.from("erp_modifier_options").select("*").order("sort").order("code").limit(20000),
+        db.from("erp_modifier_option_components").select("*").order("sort").limit(50000),
+      ]);
+      if (groups.error) return optionalTable(groups, [] as ErpModifierGroup[]);
+      const compsByOption = new Map<string, ErpModifierOptionComponent[]>();
+      for (const row of optionalTable(components, [] as ErpModifierOptionComponent[])) {
+        const list = compsByOption.get(row.option_id);
+        if (list) list.push(row);
+        else compsByOption.set(row.option_id, [row]);
+      }
+      const optionsByGroup = new Map<string, ErpModifierOption[]>();
+      for (const row of optionalTable(options, [] as Omit<ErpModifierOption, "components">[])) {
+        const option: ErpModifierOption = {
+          ...row,
+          components: compsByOption.get(row.id) ?? [],
+        };
+        const list = optionsByGroup.get(row.group_id);
+        if (list) list.push(option);
+        else optionsByGroup.set(row.group_id, [option]);
+      }
+      return (check(groups) as Omit<ErpModifierGroup, "options">[]).map((group) => ({
+        ...group,
+        options: optionsByGroup.get(group.id) ?? [],
+      }));
+    }
     case "prepTabs": {
       const result = await db.from("erp_prep_tabs").select("*").is("archived_at", null).order("sort").order("code");
       if (result.error) {
@@ -383,10 +417,12 @@ async function loadPart(part: StatePart): Promise<unknown> {
     case "taxRates":
       return optionalTable(await db.from("erp_tax_rates").select("*").order("sort"), [] as ErpTaxRate[]);
     case "dishes": {
-      const [dishes, lines, prices] = await Promise.all([
+      const [dishes, lines, prices, modLinks, modOverrides] = await Promise.all([
         db.from("erp_dishes").select("*").order("name_en"),
         db.from("erp_dish_lines").select("*").order("line_no").limit(20000),
         db.from("erp_dish_channel_prices").select("*"),
+        db.from("erp_dish_modifier_groups").select("*").order("sort").limit(20000),
+        db.from("erp_dish_modifier_option_overrides").select("*").limit(50000),
       ]);
       const linesByDish = new Map<string, ErpDish["lines"]>();
       for (const line of check(lines) as (ErpDish["lines"][number] & { dish_id: string })[]) {
@@ -400,10 +436,24 @@ async function loadPart(part: StatePart): Promise<unknown> {
         if (list) list.push(price);
         else pricesByDish.set(price.dish_id, [price]);
       }
+      const linksByDish = new Map<string, ErpDishModifierGroupLink[]>();
+      for (const link of optionalTable(modLinks, [] as ErpDishModifierGroupLink[])) {
+        const list = linksByDish.get(link.dish_id);
+        if (list) list.push(link);
+        else linksByDish.set(link.dish_id, [link]);
+      }
+      const overridesByDish = new Map<string, ErpDishModifierOptionOverride[]>();
+      for (const row of optionalTable(modOverrides, [] as ErpDishModifierOptionOverride[])) {
+        const list = overridesByDish.get(row.dish_id);
+        if (list) list.push(row);
+        else overridesByDish.set(row.dish_id, [row]);
+      }
       return (check(dishes) as Omit<ErpDish, "lines" | "channel_prices">[]).map((dish) => ({
         ...dish,
         lines: linesByDish.get(dish.id) ?? [],
         channel_prices: pricesByDish.get(dish.id) ?? [],
+        modifier_group_links: linksByDish.get(dish.id) ?? [],
+        modifier_option_overrides: overridesByDish.get(dish.id) ?? [],
       }));
     }
   }
@@ -452,6 +502,9 @@ export async function loadState(parts: StatePart[] = ALL_PARTS): Promise<Partial
     }
     if (parts.includes("prepTabs") && batched.prepTabs === undefined) {
       batched.prepTabs = (await loadPart("prepTabs")) as ErpPrepTab[];
+    }
+    if (parts.includes("modifierGroups") && batched.modifierGroups === undefined) {
+      batched.modifierGroups = (await loadPart("modifierGroups")) as ErpModifierGroup[];
     }
     const financeParts = [
       "financeAccounts",

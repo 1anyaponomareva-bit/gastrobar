@@ -72,6 +72,79 @@ export type ErpDishCostSnapshot = {
   line_breakdown?: unknown;
   previous_total?: number | null;
   notes?: string | null;
+  /** Additive: selected option ids/qty at snapshot time. */
+  modifier_selection?: unknown;
+  /** Additive: base/default/min/max_included/max_configured/selected costs. */
+  modifier_costs?: unknown;
+};
+
+export type ErpModifierSelectionType = "single_select" | "multi_select" | "quantity_select";
+export type ErpModifierOperationType = "add" | "replace" | "remove" | "preference";
+export type ErpRspCostBase = "default_cost" | "maximum_included_cost" | "selected_cost";
+
+export type ErpModifierOptionComponent = {
+  id: string;
+  option_id: string;
+  product_id: string;
+  qty: number;
+  unit: string | null;
+  operation_type: ErpModifierOperationType | null;
+  replacement_target_product_id: string | null;
+  sort: number;
+};
+
+export type ErpModifierOption = Archivable & {
+  id: string;
+  group_id: string;
+  code: string;
+  name_en: string;
+  name_vn: string;
+  names?: Record<string, string>;
+  operation_type: ErpModifierOperationType;
+  price_adjustment: number;
+  is_default: boolean;
+  max_quantity: number | null;
+  is_active: boolean;
+  sort: number;
+  components: ErpModifierOptionComponent[];
+};
+
+export type ErpModifierGroup = Archivable & {
+  id: string;
+  code: string;
+  name_en: string;
+  name_vn: string;
+  names?: Record<string, string>;
+  selection_type: ErpModifierSelectionType;
+  is_required: boolean;
+  min_select: number;
+  max_select: number | null;
+  allow_multiple_quantity: boolean;
+  is_active: boolean;
+  sort: number;
+  options: ErpModifierOption[];
+};
+
+export type ErpDishModifierGroupLink = {
+  id: string;
+  dish_id: string;
+  group_id: string;
+  sort: number;
+  is_active: boolean;
+  is_required: boolean | null;
+  min_select: number | null;
+  max_select: number | null;
+};
+
+export type ErpDishModifierOptionOverride = {
+  id: string;
+  dish_id: string;
+  option_id: string;
+  is_available: boolean | null;
+  price_adjustment: number | null;
+  is_default: boolean | null;
+  qty_overrides: Record<string, unknown>;
+  component_overrides: Record<string, unknown>;
 };
 
 /**
@@ -381,8 +454,12 @@ export type ErpDish = Archivable & {
   sale_price: number | null;
   vat_rate: number | null;
   note: string | null;
+  /** Which modifier cost metric feeds RSP/CM. Null = inherit. */
+  rsp_cost_base?: ErpRspCostBase | null;
   lines: ErpDishLine[];
   channel_prices: { channel_id: string; sale_price: number }[];
+  modifier_group_links?: ErpDishModifierGroupLink[];
+  modifier_option_overrides?: ErpDishModifierOptionOverride[];
 };
 
 /** Planned unit prices for a tech-card. Unknown stays null, never 0. */
@@ -431,6 +508,8 @@ export type ErpState = {
   dishes: ErpDish[];
   /** Optional until migration; Prep card tabs + Recipes sections. */
   prepTabs?: ErpPrepTab[];
+  /** Global reusable modifier groups (catalog). Optional until migration. */
+  modifierGroups?: ErpModifierGroup[];
   writeoffReasons: ErpWriteoffReason[];
   /** Optional: loaded with `?parts=costSources` or the full state after the menu migration. */
   costSources?: ErpProductCostQuote[];
@@ -703,6 +782,14 @@ export type ErpAction =
   | { action: "archivePrepTab"; id: string }
   | { action: "resolveRecipeLine"; lineId: string; productId: string; qty: number; remember: boolean }
   | { action: "saveDish"; dish: Record<string, unknown> }
+  | { action: "saveModifierGroup"; group: Record<string, unknown> }
+  | { action: "archiveModifierGroup"; id: string; archived?: boolean }
+  | { action: "saveDishModifierLinks"; links: Record<string, unknown> }
+  | {
+      action: "validateDishModifierSelection";
+      dishId: string;
+      selection?: unknown;
+    }
   | {
       action: "recordDishCostSnapshot";
       snapshot: {
@@ -717,6 +804,8 @@ export type ErpAction =
         line_breakdown?: unknown;
         previous_total?: number | null;
         notes?: string | null;
+        modifier_selection?: unknown;
+        modifier_costs?: unknown;
       };
     }
   | { action: "loadDishCostHistory"; dishId: string; limit?: number }

@@ -26,6 +26,10 @@ type Props = {
   menuPrice: number | null;
   channelPrices: Record<string, number | null>;
   costs: CostBits;
+  /** When true, show Missing Cost completeness warning (Incomplete ≠ 0). */
+  costCompletenessWarning?: boolean;
+  /** Which modifier cost metric feeds CM/RSP (display only). */
+  rspCostBaseLabel?: string | null;
   onChannelPrice: (channelId: string, price: number | null) => void;
   /** Compact for list previews; detailed is default on dish card. */
   defaultDetailed?: boolean;
@@ -329,6 +333,8 @@ export function DishChannelFinancePanel({
   menuPrice,
   channelPrices,
   costs,
+  costCompletenessWarning = false,
+  rspCostBaseLabel = null,
   onChannelPrice,
   defaultDetailed = true,
 }: Props) {
@@ -404,7 +410,24 @@ export function DishChannelFinancePanel({
           {T("Подробный вид", "Detailed View", "Xem chi tiết")}
         </label>
         <span className="erpMuted">{detailed ? null : T("Краткий вид", "Compact View", "Xem gọn")}</span>
+        {rspCostBaseLabel ? (
+          <span className="erpBadge" data-testid="channel-finance-rsp-base">
+            RSP: {rspCostBaseLabel}
+          </span>
+        ) : null}
       </div>
+      {costCompletenessWarning || costs.foodCost == null || costs.packagingCost == null ? (
+        <div className="erpNotice warn" data-testid="channel-finance-missing-cost">
+          <strong>Missing Cost</strong>
+          <p className="erpHint">
+            {T(
+              "CM и RSP неполные, пока себестоимость Incomplete ≠ 0. Цены продажи не меняются автоматически.",
+              "CM and RSP stay incomplete while cost is Incomplete ≠ 0. Sale prices are never auto-changed.",
+              "CM và RSP chưa đủ khi giá vốn Incomplete ≠ 0. Giá bán không tự đổi.",
+            )}
+          </p>
+        </div>
+      ) : null}
       <div className="erpTableWrap">
         <table className="erpTable stack">
           <thead>

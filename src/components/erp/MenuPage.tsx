@@ -26,7 +26,7 @@ import {
   type RecipeCostWarning,
 } from "@/lib/erp/recipeCosting";
 import { extraNamesOnly, namesHaystack } from "@/lib/erp/contentLang";
-import type { ErpDish, ErpDishCostSnapshot, ErpState } from "@/lib/erp/types";
+import type { ErpDish, ErpDishCostSnapshot, ErpRspCostBase, ErpState } from "@/lib/erp/types";
 import { classifyDishVatField, defaultOutputVatRate, effectiveOutputVatRate } from "@/lib/erp/vat";
 import { useDragReorder } from "@/lib/useDragReorder";
 import { ComposeDragHandle, MainIngredientChips } from "./CompositionMains";
@@ -38,6 +38,14 @@ import { YieldCostFooter } from "./YieldComposition";
 import { compositionPartsMessage, LinePartsButton, LinePartsPlaque } from "./LineParts";
 import { filledParts, netToSmallUnit, parseLineParts, shiftOpenCuts, toggleCutsState, type LinePart } from "@/lib/erp/lineParts";
 import { ExtraNameFields } from "./ExtraNameFields";
+import {
+  DishModifierBlocks,
+  linksFromDish,
+  modifierSnapshotFields,
+  sanitizeLinkOverrides,
+  type DishModifierLinkDraft,
+} from "./DishModifierBlocks";
+import { computeDishModifierCosts } from "@/lib/erp/modifierCosting";
 import { defaultDishCategoryId, POSTER_WORKSHOPS } from "./menuFields";
 import {
   Empty,
@@ -65,6 +73,7 @@ type DishForm = {
   sale_price: number | null;
   vat_rate: number | null;
   note: string;
+  rsp_cost_base: ErpRspCostBase | null;
   lines: { product_id: string; qty: number | null; methods: LossMethod[]; net_qty: number | null; parts: LinePart[]; is_main: boolean }[];
   channel_prices: Record<string, number | null>;
 };
@@ -117,6 +126,7 @@ function toForm(dish: ErpDish | null, defaultCategory = ""): DishForm {
     sale_price: dish?.sale_price ?? null,
     vat_rate: dish?.vat_rate ?? null,
     note: dish?.note ?? "",
+    rsp_cost_base: dish?.rsp_cost_base ?? null,
     lines: (dish?.lines ?? []).map((line) => ({
       product_id: line.product_id,
       qty: line.qty,
@@ -353,6 +363,8 @@ function DishEditor({ state, dish, from }: { state: ErpState; dish: ErpDish | nu
   const defaultCategory = defaultDishCategoryId(state.categories);
   const [form, setForm] = useState<DishForm>(() => toForm(dish, defaultCategory));
   const [baseline, setBaseline] = useState(() => JSON.stringify(toForm(dish, defaultCategory)));
+  const [modifierLinks, setModifierLinks] = useState<DishModifierLinkDraft[]>(() => linksFromDish(dish));
+  const [modifierLinksBaseline, setModifierLinksBaseline] = useState(() => JSON.stringify(linksFromDish(dish)));
   const [open, setOpen] = useState<Set<number>>(new Set());
   const [cutsOpen, setCutsOpen] = useState<Set<number>>(new Set());
   const defaultPolicy = resolveRecipeCostSource(state.settings);
@@ -364,7 +376,7 @@ function DishEditor({ state, dish, from }: { state: ErpState; dish: ErpDish | nu
   const [noDiscount, setNoDiscount] = useState(false);
   const [costHistory, setCostHistory] = useState<ErpDishCostSnapshot[]>([]);
   const ctx = useMemo(() => menuCostContext(state, priceSource), [state, priceSource]);
-  const dirty = JSON.stringify(form) !== baseline;
+  const dirty = JSON.stringify(form) !== baseline || JSON.stringify(modifierLinks) !== modifierLinksBaseline;
   useDirtyGuard(dirty);
   const set = <K extends keyof DishForm>(key: K, value: DishForm[K]) => setForm((prev) => ({ ...prev, [key]: value }));
   const { summary, main, lines } = calculate(state, ctx, form, dish?.id);
@@ -378,6 +390,80 @@ function DishEditor({ state, dish, from }: { state: ErpState; dish: ErpDish | nu
     () => buildDishRecipeCostBlock({ summary, policy }),
     [summary, policy],
   );
+  const costProducts = useMemo(
+    () =>
+      state.products.map((p) => ({
+        id: p.id,
+        type: p.type,
+        name_en: p.name_en,
+        name_vn: p.name_vn,
+        base_unit: p.base_unit,
+        est_unit_cost: p.est_unit_cost,
+        est_cost_source: p.est_cost_source,
+      })),
+    [state.products],
+  );
+  const costRecipes = useMemo(
+    () =>
+      state.recipes.map((r) => ({
+        id: r.id,
+        product_id: r.product_id,
+        status: r.status,
+        yield_qty: r.yield_qty,
+        lines: r.lines.map((l) => ({ product_id: l.product_id, qty: l.qty })),
+      })),
+    [state.recipes],
+  );
+  const modifierCosts = useMemo(() => {
+    if (!modifierLinks.length) return null;
+    const pricedLines = form.lines
+      .filter((l) => compositionLineQty(l) != null)
+      .map((l, i) => ({
+        id: String(i),
+        dish_id: dish?.id ?? "",
+        line_no: i + 1,
+        product_id: l.product_id,
+        qty: compositionLineQty(l)!,
+        note: null,
+      }));
+    return computeDishModifierCosts({
+      dish: {
+        id: dish?.id ?? "draft",
+        lines: pricedLines,
+        rsp_cost_base: form.rsp_cost_base,
+        modifier_group_links: modifierLinks.map((l, i) => ({
+          id: `l-${i}`,
+          dish_id: dish?.id ?? "draft",
+          group_id: l.group_id,
+          sort: l.sort,
+          is_active: l.is_active,
+          is_required: l.is_required,
+          min_select: l.min_select,
+          max_select: l.max_select,
+        })),
+        modifier_option_overrides: modifierLinks.flatMap((l) =>
+          l.option_overrides.map((o, i) => ({
+            id: `o-${i}`,
+            dish_id: dish?.id ?? "draft",
+            option_id: o.option_id,
+            is_available: o.is_available,
+            price_adjustment: o.price_adjustment,
+            is_default: o.is_default,
+            qty_overrides: {},
+            component_overrides: {},
+          })),
+        ),
+      },
+      groups: state.modifierGroups ?? [],
+      products: costProducts,
+      recipes: costRecipes,
+      settings: state.settings,
+      policy,
+    });
+  }, [modifierLinks, form.lines, form.rsp_cost_base, dish?.id, state.modifierGroups, state.settings, costProducts, costRecipes, policy]);
+  const financeCosts = modifierCosts
+    ? { foodCost: modifierCosts.rspCost.foodCost, packagingCost: modifierCosts.rspCost.packagingCost }
+    : { foodCost: summary.foodCost, packagingCost: summary.packagingCost };
   const historyCompare = useMemo(() => {
     const prev = costHistory[0];
     if (!prev) return null;
@@ -415,6 +501,7 @@ function DishEditor({ state, dish, from }: { state: ErpState; dish: ErpDish | nu
       window.alert(partsError);
       return;
     }
+    const cleanLinks = sanitizeLinkOverrides(modifierLinks, state.modifierGroups ?? []);
     const result = await act<{ id: string }>(
       {
         action: "saveDish",
@@ -422,36 +509,55 @@ function DishEditor({ state, dish, from }: { state: ErpState; dish: ErpDish | nu
           ...form,
           names: extraNamesOnly(form.names),
           id: dish?.id,
+          rsp_cost_base: form.rsp_cost_base,
           lines: ready.map((line) => ({
             ...line,
             parts: filledParts(line.parts).map((part) => ({ name: part.name.trim(), grams: part.grams })),
           })),
           channel_prices: Object.entries(form.channel_prices).map(([channel_id, sale_price]) => ({ channel_id, sale_price })),
+          modifier_links: {
+            groups: cleanLinks.map((link) => ({
+              group_id: link.group_id,
+              sort: link.sort,
+              is_active: link.is_active,
+              is_required: link.is_required,
+              min_select: link.min_select,
+              max_select: link.max_select,
+              option_overrides: link.option_overrides,
+            })),
+          },
         },
       },
       isNew ? T("Блюдо создано", "Dish created", "Đã tạo món") : T("Изменения сохранены", "Changes saved", "Đã lưu thay đổi"),
     );
     if (!result) return;
     setBaseline(JSON.stringify(form));
+    setModifierLinksBaseline(JSON.stringify(cleanLinks));
+    setModifierLinks(cleanLinks);
     const dishId = result.id;
+    const snapCosts = modifierCosts?.rspCost ?? summary;
+    const snapExtras = modifierCosts
+      ? modifierSnapshotFields(modifierCosts, [])
+      : { modifier_selection: [], modifier_costs: {} };
     await act(
       {
         action: "recordDishCostSnapshot",
         snapshot: {
           dish_id: dishId,
           cost_source: policy,
-          food_cost: summary.foodCost,
-          packaging_cost: summary.packagingCost,
-          total_product_cost: summary.totalCost,
-          cost_complete: summary.complete,
+          food_cost: snapCosts.foodCost,
+          packaging_cost: snapCosts.packagingCost,
+          total_product_cost: snapCosts.totalCost,
+          cost_complete: snapCosts.complete,
           change_reason: "dish_saved",
-          changed_ingredients: summary.missing,
-          line_breakdown: summary.lines.map((line) => ({
+          changed_ingredients: snapCosts.missing,
+          line_breakdown: snapCosts.lines.map((line) => ({
             name: line.name,
             cost: line.cost,
             source: line.source,
           })),
           previous_total: costHistory[0]?.total_product_cost ?? null,
+          ...snapExtras,
         },
       },
       false,
@@ -856,7 +962,42 @@ function DishEditor({ state, dish, from }: { state: ErpState; dish: ErpDish | nu
             </ul>
           </div>
         ) : null}
+        {modifierCosts?.incomplete ? (
+          <div className="erpNotice warn" data-testid="modifier-cost-incomplete">
+            <strong>Missing Cost</strong>
+            <p className="erpHint">
+              {T(
+                "Себестоимость с модификаторами неполная — Incomplete ≠ 0.",
+                "Modifier-aware cost is incomplete — Incomplete ≠ 0.",
+                "Giá vốn có tuỳ chọn chưa đủ — Incomplete ≠ 0.",
+              )}
+            </p>
+          </div>
+        ) : null}
       </section>
+
+      <DishModifierBlocks
+        state={state}
+        dishId={dish?.id}
+        dishLines={form.lines
+          .filter((l) => compositionLineQty(l) != null)
+          .map((l, i) => ({
+            id: String(i),
+            dish_id: dish?.id ?? "",
+            line_no: i + 1,
+            product_id: l.product_id,
+            qty: compositionLineQty(l)!,
+            note: null,
+          }))}
+        links={modifierLinks}
+        rspCostBase={form.rsp_cost_base}
+        salePrice={form.sale_price}
+        onLinksChange={setModifierLinks}
+        onRspCostBaseChange={(value) => set("rsp_cost_base", value)}
+        products={costProducts}
+        recipes={costRecipes}
+        settings={state.settings}
+      />
 
       <DishChannelFinancePanel
         channels={state.channels}
@@ -867,7 +1008,9 @@ function DishEditor({ state, dish, from }: { state: ErpState; dish: ErpDish | nu
         dishVatRate={form.vat_rate}
         menuPrice={form.sale_price}
         channelPrices={form.channel_prices}
-        costs={{ foodCost: summary.foodCost, packagingCost: summary.packagingCost }}
+        costs={financeCosts}
+        costCompletenessWarning={modifierCosts?.incomplete ?? !summary.complete}
+        rspCostBaseLabel={modifierCosts?.rspCostBase}
         onChannelPrice={(channelId, price) => set("channel_prices", { ...form.channel_prices, [channelId]: price })}
         defaultDetailed={true}
       />

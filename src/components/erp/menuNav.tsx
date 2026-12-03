@@ -16,6 +16,7 @@ export const MENU_HREFS = {
   ingredientCategories: "/erp/menu/ingredient-categories",
   ingredientCategoriesTrash: "/erp/menu/ingredient-categories/trash",
   prepCategories: "/erp/menu/prep-categories",
+  modifierGroups: "/erp/menu/modifier-groups",
   locations: "/erp/menu/locations",
 } as const;
 
@@ -30,6 +31,7 @@ export function menuNavItems() {
     { href: MENU_HREFS.productCategories, label: T("Категории товаров и блюд", "Product & dish categories", "Nhóm hàng và món") },
     { href: MENU_HREFS.ingredientCategories, label: T("Категории ингредиентов", "Ingredient categories", "Nhóm nguyên liệu") },
     { href: MENU_HREFS.prepCategories, label: T("Категории полуфабрикатов", "Semi-finished categories", "Nhóm bán thành phẩm") },
+    { href: MENU_HREFS.modifierGroups, label: T("Группы модификаторов", "Modifier Groups", "Nhóm tuỳ chọn") },
     { href: MENU_HREFS.locations, label: T("Точки продаж", "Sales locations", "Điểm bán") },
   ];
 }
