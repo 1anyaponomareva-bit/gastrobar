@@ -404,7 +404,7 @@ function drawStockTableHeader(ctx: PdfContext, labels: StaffInventoryPdfLabels) 
   drawTextLine(ctx, labels.colItem, MARGIN_LEFT + 28, baseline, 8, ctx.fontBold);
   drawTextLine(ctx, labels.colRestaurant, STOCK_COL_IN_HOUSE, baseline, 8, ctx.fontBold);
   drawTextLine(ctx, labels.colWarehouse, STOCK_COL_WAREHOUSE, baseline, 8, ctx.fontBold);
-  drawTextLine(ctx, labels.colYesterday, STOCK_COL_YESTERDAY, baseline, 8, ctx.fontBold);
+  drawTextLine(ctx, labels.colChangeDate, STOCK_COL_CHANGE_DATE, baseline, 8, ctx.fontBold);
   drawTextLine(ctx, labels.colTask, STOCK_COL_TASK, baseline, 8, ctx.fontBold);
 
   ctx.y = topY - total;
@@ -412,7 +412,7 @@ function drawStockTableHeader(ctx: PdfContext, labels: StaffInventoryPdfLabels) 
 
 const STOCK_COL_IN_HOUSE = 220;
 const STOCK_COL_WAREHOUSE = 295;
-const STOCK_COL_YESTERDAY = 370;
+const STOCK_COL_CHANGE_DATE = 370;
 const STOCK_COL_TASK = 480;
 const STOCK_QTY_WIDTH = 72;
 const STOCK_YDAY_WIDTH = 105;
@@ -455,7 +455,8 @@ function previousStockLines(row: StaffStockRow): string[] {
   const qty = String(row.previousLabel || "").trim();
   const date = String(row.previousDate || "").trim();
   if (!qty && !date) return ["—"];
-  return [qty || "—", ...(date ? [date] : [])];
+  // Change-date column: marked date first, then remembered qty.
+  return [...(date ? [date] : []), qty || "—"];
 }
 
 function drawStockRow(ctx: PdfContext, row: StaffStockRow, index: number) {
@@ -526,7 +527,7 @@ function drawStockRow(ctx: PdfContext, row: StaffStockRow, index: number) {
   drawStockQtyBlock(
     ctx,
     previousLines,
-    STOCK_COL_YESTERDAY,
+    STOCK_COL_CHANGE_DATE,
     baseline,
     7,
     ctx.font,

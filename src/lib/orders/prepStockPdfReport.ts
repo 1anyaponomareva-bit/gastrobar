@@ -1,6 +1,4 @@
-import { vietnamIsoDate, vietnamTodayIso } from "@/lib/orders/datetime";
-
-/** Accidental near-term PDFs must not become the day-earlier baseline. */
+/** Accidental near-term PDFs/sets must not become the baseline. */
 export const PREP_STOCK_PDF_REPORT_MIN_AGE_MS = 3 * 60 * 60 * 1000;
 
 const STORAGE_KEY = "gf_gastrofood_prep_stock_pdf_reports";
@@ -50,14 +48,12 @@ function normalizeReport(raw: unknown): PrepStockPdfReport | null {
   return { at, items };
 }
 
-/** Pure selection: last valid report from a previous Vietnam calendar day, outside the 3h window. */
+/** Pure selection: latest remembered report outside the 3h window (any prior day/time). */
 export function selectPrepStockPdfBaseline(
   reports: PrepStockPdfReport[],
   now: Date = new Date(),
 ): PrepStockPdfReport | null {
   const nowMs = now.getTime();
-  const today = vietnamTodayIso(now);
-  if (!today) return null;
 
   const eligible = reports
     .map(normalizeReport)
@@ -65,10 +61,7 @@ export function selectPrepStockPdfBaseline(
       if (!report) return false;
       const atMs = Date.parse(report.at);
       if (!Number.isFinite(atMs)) return false;
-      if (nowMs - atMs < PREP_STOCK_PDF_REPORT_MIN_AGE_MS) return false;
-      const day = vietnamIsoDate(report.at);
-      // Comparison day must be yesterday (or earlier), never today.
-      return Boolean(day) && day < today;
+      return nowMs - atMs >= PREP_STOCK_PDF_REPORT_MIN_AGE_MS;
     })
     .sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
 

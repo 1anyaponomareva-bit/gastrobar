@@ -59,7 +59,7 @@ export type StaffInventoryPdfLabels = {
   stockTitle: string;
   colRestaurant: string;
   colWarehouse: string;
-  colYesterday: string;
+  colChangeDate: string;
   colTask: string;
   categoryLabel: (category: string) => string;
 };
@@ -89,7 +89,7 @@ export function buildStaffInventoryPdfLabels(
     stockTitle: t("staff_pdf_stock_title"),
     colRestaurant: t("staff_stock_restaurant").toUpperCase(),
     colWarehouse: t("staff_stock_warehouse").toUpperCase(),
-    colYesterday: t("staff_pdf_col_yesterday").toUpperCase(),
+    colChangeDate: t("staff_pdf_col_change_date").toUpperCase(),
     colTask: "TASK",
     categoryLabel: (category) => translateStaffCategory(lang, category),
   };
