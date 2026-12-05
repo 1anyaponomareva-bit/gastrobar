@@ -491,6 +491,7 @@ export const translations: Record<AppLang, Record<string, string>> = {
     staff_stock_mode: "{venue} · Prep stock — позиций {count}",
     staff_pdf_stock_title: "PREP STOCK",
     staff_pdf_stock_doc_title: "{venue} — PREP TASK",
+    staff_pdf_col_yesterday: "Вчера",
     staff_stock_paste_title: "Склад: вставить сообщение из Zalo",
     staff_stock_paste_placeholder:
       "Bacon - 1\nBeef Steak - 0\n...",
@@ -1330,6 +1331,7 @@ export const translations: Record<AppLang, Record<string, string>> = {
     staff_stock_mode: "{venue} · Prep stock — {count} items",
     staff_pdf_stock_title: "PREP STOCK",
     staff_pdf_stock_doc_title: "{venue} — PREP TASK",
+    staff_pdf_col_yesterday: "Yesterday",
     staff_stock_paste_title: "Warehouse: paste message from Zalo",
     staff_stock_paste_placeholder:
       "Bacon - 1\nBeef Steak - 0\n...",
@@ -2149,6 +2151,7 @@ export const translations: Record<AppLang, Record<string, string>> = {
     staff_stock_mode: "{venue} · Prep stock — {count} món",
     staff_pdf_stock_title: "PREP STOCK",
     staff_pdf_stock_doc_title: "{venue} — PREP TASK",
+    staff_pdf_col_yesterday: "Hôm qua",
     staff_stock_paste_title: "Kho: dán tin nhắn từ Zalo",
     staff_stock_paste_placeholder:
       "Bacon - 1\nBeef Steak - 0\n...",

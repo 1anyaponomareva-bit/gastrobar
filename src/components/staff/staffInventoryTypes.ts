@@ -22,6 +22,10 @@ export type StaffStockRow = {
   /** Pre-formatted qty (packs + loose). When set, PDF uses this instead of `${qty} ${unit}`. */
   restaurantLabel?: string;
   warehouseLabel?: string;
+  /** Day-earlier baseline qty for the dedicated Yesterday column. */
+  previousLabel?: string;
+  /** Marked date/time of the baseline report (Vietnam wall clock). */
+  previousDate?: string;
   filled: boolean;
   lowInHouse: boolean;
   lowWarehouse: boolean;

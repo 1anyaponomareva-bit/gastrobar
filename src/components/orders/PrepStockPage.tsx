@@ -460,7 +460,9 @@ export function PrepStockPage() {
 
       const now = new Date();
       const baseline = getPrepStockPdfBaseline(now);
-      const ydayPrefix = t("prep_stock_pdf_yesterday");
+      const previousDate = baseline?.at
+        ? formatVietnamDateTime(baseline.at)
+        : "";
 
       const stockRows = sortedStockItems.map((item) => {
         const bal = balances[item.id] ?? { kitchen: 0, warehouse: 0, total: 0 };
@@ -472,35 +474,29 @@ export function PrepStockPage() {
           bal.kitchen,
           item.noWarehouse ? null : bal.warehouse,
         );
-        const currentKitchen = formatBalance(bal.kitchen, pcsLabel, item, lang);
-        const currentWarehouse = item.noWarehouse
-          ? "—"
-          : formatBalance(bal.warehouse, pcsLabel, item, lang);
-        const ydayKitchen =
-          prev != null
-            ? `${ydayPrefix} ${formatBalance(prev.kitchen, pcsLabel, item, lang, {
-                compact: true,
-              })}`
-            : null;
-        const ydayWarehouse =
-          !item.noWarehouse && prev != null
-            ? `${ydayPrefix} ${formatBalance(prev.warehouse, pcsLabel, item, lang, {
-                compact: true,
-              })}`
-            : null;
+        const previousTotal = !baseline
+          ? null
+          : item.noWarehouse
+            ? Number(prev?.kitchen) || 0
+            : (Number(prev?.kitchen) || 0) + (Number(prev?.warehouse) || 0);
         return {
           id: item.id,
           name: item.name.en,
           unit: staffStockUnit(item),
           restaurant: bal.kitchen,
           warehouse: bal.warehouse,
-          // Current on first line; day-earlier indicator from last valid report on second.
-          restaurantLabel: ydayKitchen
-            ? `${currentKitchen} · ${ydayKitchen}`
-            : currentKitchen,
-          warehouseLabel: ydayWarehouse
-            ? `${currentWarehouse} · ${ydayWarehouse}`
-            : currentWarehouse,
+          // Current balances only — yesterday lives in its own column.
+          restaurantLabel: formatBalance(bal.kitchen, pcsLabel, item, lang),
+          warehouseLabel: item.noWarehouse
+            ? "—"
+            : formatBalance(bal.warehouse, pcsLabel, item, lang),
+          previousLabel:
+            previousTotal == null
+              ? undefined
+              : formatBalance(previousTotal, pcsLabel, item, lang, {
+                  compact: true,
+                }),
+          previousDate: previousTotal == null ? undefined : previousDate || undefined,
           hasRestaurant,
           hasWarehouse,
           noWarehouse: Boolean(item.noWarehouse),

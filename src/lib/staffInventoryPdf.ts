@@ -404,16 +404,19 @@ function drawStockTableHeader(ctx: PdfContext, labels: StaffInventoryPdfLabels) 
   drawTextLine(ctx, labels.colItem, MARGIN_LEFT + 28, baseline, 8, ctx.fontBold);
   drawTextLine(ctx, labels.colRestaurant, STOCK_COL_IN_HOUSE, baseline, 8, ctx.fontBold);
   drawTextLine(ctx, labels.colWarehouse, STOCK_COL_WAREHOUSE, baseline, 8, ctx.fontBold);
+  drawTextLine(ctx, labels.colYesterday, STOCK_COL_YESTERDAY, baseline, 8, ctx.fontBold);
   drawTextLine(ctx, labels.colTask, STOCK_COL_TASK, baseline, 8, ctx.fontBold);
 
   ctx.y = topY - total;
 }
 
-const STOCK_COL_IN_HOUSE = 255;
-const STOCK_COL_WAREHOUSE = 360;
-const STOCK_COL_TASK = 470;
-const STOCK_QTY_WIDTH = 100;
-const STOCK_NAME_WIDTH = 210;
+const STOCK_COL_IN_HOUSE = 220;
+const STOCK_COL_WAREHOUSE = 295;
+const STOCK_COL_YESTERDAY = 370;
+const STOCK_COL_TASK = 480;
+const STOCK_QTY_WIDTH = 72;
+const STOCK_YDAY_WIDTH = 105;
+const STOCK_NAME_WIDTH = 175;
 
 /** "48 pcs · 2 bag + 8 pcs" → ["48 pcs", "2 bag + 8 pcs"] so base unit stays primary. */
 function stockQtyLines(label: string | undefined, value: number, unit: string): string[] {
@@ -435,16 +438,24 @@ function drawStockQtyBlock(
   size: number,
   activeFont: PDFFont,
   color: ReturnType<typeof rgb>,
+  maxWidth = STOCK_QTY_WIDTH,
 ) {
   let y = topBaseline;
   lines.forEach((line) => {
     const clipped =
-      activeFont.widthOfTextAtSize(line, size) <= STOCK_QTY_WIDTH
+      activeFont.widthOfTextAtSize(line, size) <= maxWidth
         ? line
-        : wrapText(line, activeFont, size, STOCK_QTY_WIDTH)[0] || line;
+        : wrapText(line, activeFont, size, maxWidth)[0] || line;
     drawTextLine(ctx, clipped, x, y, size, activeFont, color);
     y -= size + 2;
   });
+}
+
+function previousStockLines(row: StaffStockRow): string[] {
+  const qty = String(row.previousLabel || "").trim();
+  const date = String(row.previousDate || "").trim();
+  if (!qty && !date) return ["—"];
+  return [qty || "—", ...(date ? [date] : [])];
 }
 
 function drawStockRow(ctx: PdfContext, row: StaffStockRow, index: number) {
@@ -459,8 +470,14 @@ function drawStockRow(ctx: PdfContext, row: StaffStockRow, index: number) {
         row.hasWarehouse ? row.warehouse : 0,
         row.unit,
       );
+  const previousLines = previousStockLines(row);
   const nameLines = wrapText(row.name, ctx.fontBold, 9, STOCK_NAME_WIDTH);
-  const qtyLines = Math.max(inHouseLines.length, warehouseLines.length, 1);
+  const qtyLines = Math.max(
+    inHouseLines.length,
+    warehouseLines.length,
+    previousLines.length,
+    1,
+  );
   const nameBlock = nameLines.length * 9 + Math.max(0, nameLines.length - 1) * 2;
   const qtyBlock = qtyLines * 8 + Math.max(0, qtyLines - 1) * 2;
   const rowHeight = Math.max(22, Math.max(nameBlock, qtyBlock) + 12);
@@ -505,6 +522,16 @@ function drawStockRow(ctx: PdfContext, row: StaffStockRow, index: number) {
     8,
     row.lowWarehouse ? ctx.fontBold : ctx.font,
     row.lowWarehouse ? COLORS.red : COLORS.text,
+  );
+  drawStockQtyBlock(
+    ctx,
+    previousLines,
+    STOCK_COL_YESTERDAY,
+    baseline,
+    7,
+    ctx.font,
+    COLORS.muted,
+    STOCK_YDAY_WIDTH,
   );
 
   ctx.y = rowTop - total;
