@@ -514,6 +514,7 @@ export async function makeStaffInventoryPdfBlob(
   options: StaffInventoryPdfOptions,
 ): Promise<Blob> {
   const rows = options.rows.filter((row) => row.hasCurrent || row.hasNeeded);
+  // Prep Stock marks every catalog row filled (including qty 0). Staff purchase PDF still omits blanks.
   const stockRows = (options.stockRows ?? []).filter((row) => row.filled);
   const { regular, bold } = await loadFontBytes();
   const pdfDoc = await PDFDocument.create();

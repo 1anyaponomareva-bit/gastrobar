@@ -41,6 +41,10 @@ import { localizePackType, splitPackAndLoose } from "@/lib/erp/orderPackaging";
 import { formatVietnamDateTime, vietnamIsoDate, vietnamTodayIso } from "@/lib/orders/datetime";
 import { personLabel } from "@/lib/orders/person";
 import {
+  getPrepStockPdfBaseline,
+  rememberPrepStockPdfReport,
+} from "@/lib/orders/prepStockPdfReport";
+import {
   getStoredDate,
   getStoredEmployee,
   setStoredDate,
@@ -372,6 +376,16 @@ export function PrepStockPage() {
       }
       const row = await movePrepStock(dialog.item.id, dialog.moveType, qty, undefined, employee);
       applyBalance(row);
+      // Counted stock sets are the operational “report” remembered for day-earlier PDF baselines.
+      if (dialog.moveType === "set_kitchen" || dialog.moveType === "set_warehouse") {
+        rememberPrepStockPdfReport({
+          ...balances,
+          [row.itemId]: {
+            kitchen: row.kitchen,
+            warehouse: row.warehouse,
+          },
+        });
+      }
       setDialog(null);
     } catch (err) {
       window.alert(
@@ -444,8 +458,13 @@ export function PrepStockPage() {
         return;
       }
 
+      const now = new Date();
+      const baseline = getPrepStockPdfBaseline(now);
+      const ydayPrefix = t("prep_stock_pdf_yesterday");
+
       const stockRows = sortedStockItems.map((item) => {
         const bal = balances[item.id] ?? { kitchen: 0, warehouse: 0, total: 0 };
+        const prev = baseline?.items[item.id];
         const hasRestaurant = true;
         const hasWarehouse = !item.noWarehouse;
         const { lowInHouse, lowWarehouse, task } = evaluateStaffStock(
@@ -453,21 +472,40 @@ export function PrepStockPage() {
           bal.kitchen,
           item.noWarehouse ? null : bal.warehouse,
         );
+        const currentKitchen = formatBalance(bal.kitchen, pcsLabel, item, lang);
+        const currentWarehouse = item.noWarehouse
+          ? "—"
+          : formatBalance(bal.warehouse, pcsLabel, item, lang);
+        const ydayKitchen =
+          prev != null
+            ? `${ydayPrefix} ${formatBalance(prev.kitchen, pcsLabel, item, lang, {
+                compact: true,
+              })}`
+            : null;
+        const ydayWarehouse =
+          !item.noWarehouse && prev != null
+            ? `${ydayPrefix} ${formatBalance(prev.warehouse, pcsLabel, item, lang, {
+                compact: true,
+              })}`
+            : null;
         return {
           id: item.id,
           name: item.name.en,
           unit: staffStockUnit(item),
           restaurant: bal.kitchen,
           warehouse: bal.warehouse,
-          // Same string as Prep Stock cards: "48 pcs · 2 bag + 8 pcs" (never "48 bags").
-          restaurantLabel: formatBalance(bal.kitchen, pcsLabel, item, lang),
-          warehouseLabel: item.noWarehouse
-            ? "—"
-            : formatBalance(bal.warehouse, pcsLabel, item, lang),
+          // Current on first line; day-earlier indicator from last valid report on second.
+          restaurantLabel: ydayKitchen
+            ? `${currentKitchen} · ${ydayKitchen}`
+            : currentKitchen,
+          warehouseLabel: ydayWarehouse
+            ? `${currentWarehouse} · ${ydayWarehouse}`
+            : currentWarehouse,
           hasRestaurant,
           hasWarehouse,
           noWarehouse: Boolean(item.noWarehouse),
-          filled: bal.total > 0,
+          // Include zero-qty catalog rows (e.g. Fish Bites at 0).
+          filled: true,
           lowInHouse,
           lowWarehouse,
           task,
@@ -490,6 +528,8 @@ export function PrepStockPage() {
         stockRows,
         labels,
       });
+      // Remember this PDF's figures as the latest report (baseline for a later day).
+      rememberPrepStockPdfReport(balances, now);
       const fileName = pdf.getStaffInventoryPdfFileName(VENUE_LABEL, date, "PrepStock");
       const result = await deliverPdfFile(blob, fileName);
       if (result !== "shared" && result !== "cancelled" && result !== "downloaded") {
