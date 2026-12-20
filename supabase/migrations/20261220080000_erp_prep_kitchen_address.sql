@@ -4,12 +4,12 @@
 
 update public.erp_warehouses
 set
-  address = 'LK 1B-21, KDC Cồn Tân Lập, Phường Nha Trang, Tỉnh Khánh Hòa, Việt Nam',
+  address = 'Lô LK.1B, 20-21, Khu dân cư cồn Tân Lập, Nha Trang, Khánh Hòa 57000',
   phone = coalesce(nullif(btrim(phone), ''), '+84 98 863 15 07')
 where code = 'prep-kitchen';
 
 update public.erp_locations
-set address = 'LK 1B-21, KDC Cồn Tân Lập, Phường Nha Trang, Tỉnh Khánh Hòa, Việt Nam'
+set address = 'Lô LK.1B, 20-21, Khu dân cư cồn Tân Lập, Nha Trang, Khánh Hòa 57000'
 where code = 'online-kitchen';
 
 -- Move any remaining warehouse prep-stock qty onto the kitchen, then keep stock in one place.

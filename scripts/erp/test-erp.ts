@@ -915,7 +915,7 @@ async function main() {
     await applyMigration(db);
     assert.equal(n(await value("select count(*) from public.erp_warehouses")), 4);
     assert.equal(n(await value("select count(*) from public.erp_sales_channels")), 3);
-    assert.match(String(await value("select address from public.erp_warehouses where code = 'prep-kitchen'")), /Cồn Tân Lập/);
+    assert.match(String(await value("select address from public.erp_warehouses where code = 'prep-kitchen'")), /LK\.1B/);
     assert.ok(await value("select archived_at from public.erp_warehouses where code = 'warehouse'"));
   });
 
@@ -1721,7 +1721,7 @@ async function main() {
     const prepContact = await one<{ address: string; phone: string }>(
       "select address, phone from public.erp_warehouses where code = 'prep-kitchen'",
     );
-    assert.match(prepContact.address, /Cồn Tân Lập/);
+    assert.match(prepContact.address, /LK\.1B/);
     assert.equal(prepContact.phone, "+84 98 863 15 07");
     await q("select public.erp_set_archived('warehouse', $1, true, $2)", [id, ACTOR]);
     await expectError(q("select public.erp_set_archived('warehouse', $1, true, $2)", [prep, ACTOR]), "ERP_HAS_STOCK");

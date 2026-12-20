@@ -304,7 +304,7 @@ async function main() {
     assert.equal(preMeta[0].startsWith("Order / Số:"), true);
     assert.equal(preMeta[1].startsWith("Date / Ngày:"), true);
     assert.equal(
-      preMeta.some((line) => /Recipient \/|Delivery address \/|Warehouse \/ Kho:|Address \/ Địa chỉ:|Phone \/|Cồn Tân Lập|152 Lk 77/.test(line)),
+      preMeta.some((line) => /Recipient \/|Delivery address \/|Warehouse \/ Kho:|Address \/ Địa chỉ:|Phone \/|LK\.1B|152 Lk 77/.test(line)),
       false,
     );
     const file1 = getOrderPdfFileName(snap);
@@ -607,7 +607,7 @@ async function main() {
     const whRow = await one<{ address: string; phone: string; archived_at: string | null }>(
       "select address, phone, archived_at from public.erp_warehouses where code = 'warehouse'",
     );
-    assert.match(prepRow.address, /Cồn Tân Lập/);
+    assert.match(prepRow.address, /LK\.1B/);
     assert.equal(prepRow.phone, "+84 98 863 15 07");
     assert.match(whRow.address, /152 Lk 77 Đường số 51/);
     assert.match(whRow.address, /Phường Nam Nha Trang, Tỉnh Khánh Hòa/);
@@ -655,7 +655,7 @@ async function main() {
     assert.equal(preSnap.kind, "pre");
     const preMeta = orderPdfHeaderMeta(preSnap);
     assert.equal(
-      preMeta.some((line) => /Recipient \/|Delivery address \/|Warehouse \/ Kho:|Address \/ Địa chỉ:|Phone \/|Cồn Tân Lập|152 Lk 77/.test(line)),
+      preMeta.some((line) => /Recipient \/|Delivery address \/|Warehouse \/ Kho:|Address \/ Địa chỉ:|Phone \/|LK\.1B|152 Lk 77/.test(line)),
       false,
     );
     await makeOrderPdfBlob(preSnap);
@@ -671,7 +671,7 @@ async function main() {
     assert.ok(finalMeta.some((line) => line === "Recipient / Người nhận: GASTROFOOD Warehouse / Kho"));
     assert.ok(finalMeta.some((line) => line.startsWith("Delivery address / Địa chỉ giao hàng:") && line.includes("152 Lk 77 Đường số 51")));
     assert.equal(
-      finalMeta.some((line) => /Cồn Tân Lập/.test(line)),
+      finalMeta.some((line) => /LK\.1B/.test(line)),
       false,
     );
     assert.match(getOrderPdfFileName(finalSnap), /^Order_Test-MM_\d{4}-\d{2}-\d{2}\.pdf$/);

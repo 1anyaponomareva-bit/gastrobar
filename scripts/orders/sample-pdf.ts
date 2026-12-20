@@ -156,7 +156,7 @@ async function main() {
   assert.ok(preMeta.some((line) => line.includes("Kính gửi Quý Nhà cung cấp")));
   assert.ok(preMeta.some((line) => line.includes("đơn đặt hàng dự kiến")));
   assert.equal(
-    preMeta.some((line) => /Recipient \/|Delivery address \/|Warehouse \/ Kho:|Address \/ Địa chỉ:|Phone \/|Cồn Tân Lập|152 Lk 77/.test(line)),
+    preMeta.some((line) => /Recipient \/|Delivery address \/|Warehouse \/ Kho:|Address \/ Địa chỉ:|Phone \/|LK.1B|152 Lk 77/.test(line)),
     false,
   );
   const shortMeta = orderPdfHeaderMeta(short);
@@ -168,7 +168,7 @@ async function main() {
   assert.equal(shortMeta.filter((line) => line.startsWith("Warehouse / Kho:")).length, 0);
   assert.equal(shortMeta.filter((line) => line.startsWith("Delivery address / Địa chỉ giao hàng:")).length, 1);
   assert.ok(shortMeta.some((line) => line === "Recipient / Người nhận: GASTROFOOD Prep Kitchen / Bếp sơ chế"));
-  assert.ok(shortMeta.some((line) => line.startsWith("Delivery address / Địa chỉ giao hàng:") && line.includes("Cồn Tân Lập")));
+  assert.ok(shortMeta.some((line) => line.startsWith("Delivery address / Địa chỉ giao hàng:") && line.includes("LK.1B")));
   assert.ok(shortMeta.some((line) => line.startsWith("Phone / Điện thoại:") && line.includes(ORDER_PDF_PREP_KITCHEN_PHONE)));
   const warehouseMeta = orderPdfHeaderMeta(warehouseOrder);
   assert.equal(
@@ -181,11 +181,11 @@ async function main() {
   assert.ok(warehouseMeta.some((line) => line === "Recipient / Người nhận: GASTROFOOD Warehouse / Kho"));
   assert.ok(warehouseMeta.some((line) => line.includes("152 Lk 77 Đường số 51")));
   assert.equal(
-    warehouseMeta.some((line) => /Cồn Tân Lập|Prep Kitchen/.test(line)),
+    warehouseMeta.some((line) => /LK.1B|Prep Kitchen/.test(line)),
     false,
   );
   assert.equal(
-    orderPdfHeaderMeta(long).some((line) => /Cồn Tân Lập/.test(line)),
+    orderPdfHeaderMeta(long).some((line) => /LK.1B/.test(line)),
     false,
   );
   assert.deepEqual(orderPdfFooterLines(), []);

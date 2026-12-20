@@ -48,7 +48,7 @@ export function orderPdfPreNoticeParagraphs(): string[] {
 }
 
 export const ORDER_PDF_PREP_KITCHEN_ADDRESS =
-  "LK 1B-21, KDC Cồn Tân Lập, Phường Nha Trang, Tỉnh Khánh Hòa, Việt Nam";
+  "Lô LK.1B, 20-21, Khu dân cư cồn Tân Lập, Nha Trang, Khánh Hòa 57000";
 
 export const ORDER_PDF_PREP_KITCHEN_PHONE = "+84 98 863 15 07";
 
