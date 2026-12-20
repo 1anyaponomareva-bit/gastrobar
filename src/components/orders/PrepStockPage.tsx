@@ -691,7 +691,9 @@ export function PrepStockPage() {
                   {ingredientPackRule(item, lang, pcsLabel)}
                 </p>
               ) : null}
-              <p className="orders-prepStockMoveHint">{t("prep_stock_move_hint_v2")}</p>
+              <p className="orders-prepStockMoveHint">
+                {t(item.noWarehouse ? "prep_stock_move_hint_kitchen" : "prep_stock_move_hint_v2")}
+              </p>
               <div className="orders-prepStockMoves">
                 {item.productType === "semi_finished" ? (
                   <button

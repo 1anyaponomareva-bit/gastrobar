@@ -423,52 +423,54 @@ export function StaffInventoryApp() {
                     .replace("{count}", String(stockItems.length))}
                 </span>
               </div>
-              <div className="stockPaste">
-                <label htmlFor="staff-stock-paste">
-                  {t("staff_stock_paste_title")}
-                </label>
-                <textarea
-                  id="staff-stock-paste"
-                  rows={5}
-                  placeholder={t("staff_stock_paste_placeholder")}
-                  value={stockPaste}
-                  onChange={(event) => {
-                    setStockPaste(event.target.value);
-                    setStockPasteResult(null);
-                  }}
-                />
-                <button
-                  type="button"
-                  className="gold"
-                  onClick={handleStockPasteApply}
-                  disabled={!stockPaste.trim()}
-                >
-                  {t("staff_stock_paste_apply")}
-                </button>
-                {stockPasteResult ? (
-                  <div
-                    className={`stockPasteResult ${stockPasteResult.filled ? "" : "error"}`}
-                    role="status"
+              {stockItems.some((item) => !item.noWarehouse) ? (
+                <div className="stockPaste">
+                  <label htmlFor="staff-stock-paste">
+                    {t("staff_stock_paste_title")}
+                  </label>
+                  <textarea
+                    id="staff-stock-paste"
+                    rows={5}
+                    placeholder={t("staff_stock_paste_placeholder")}
+                    value={stockPaste}
+                    onChange={(event) => {
+                      setStockPaste(event.target.value);
+                      setStockPasteResult(null);
+                    }}
+                  />
+                  <button
+                    type="button"
+                    className="gold"
+                    onClick={handleStockPasteApply}
+                    disabled={!stockPaste.trim()}
                   >
-                    {stockPasteResult.filled
-                      ? t("staff_stock_paste_filled").replace(
-                          "{count}",
-                          String(stockPasteResult.filled),
-                        )
-                      : t("staff_stock_paste_nothing")}
-                    {stockPasteResult.unrecognized.length ? (
-                      <div className="stockPasteUnknown">
-                        {t("staff_stock_paste_unrecognized")}
-                        <ul>
-                          {stockPasteResult.unrecognized.map((line) => (
-                            <li key={line}>{line}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    ) : null}
-                  </div>
-                ) : null}
-              </div>
+                    {t("staff_stock_paste_apply")}
+                  </button>
+                  {stockPasteResult ? (
+                    <div
+                      className={`stockPasteResult ${stockPasteResult.filled ? "" : "error"}`}
+                      role="status"
+                    >
+                      {stockPasteResult.filled
+                        ? t("staff_stock_paste_filled").replace(
+                            "{count}",
+                            String(stockPasteResult.filled),
+                          )
+                        : t("staff_stock_paste_nothing")}
+                      {stockPasteResult.unrecognized.length ? (
+                        <div className="stockPasteUnknown">
+                          {t("staff_stock_paste_unrecognized")}
+                          <ul>
+                            {stockPasteResult.unrecognized.map((line) => (
+                              <li key={line}>{line}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              ) : null}
               {stockCards}
             </>
           ) : (

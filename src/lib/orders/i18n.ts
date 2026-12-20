@@ -65,6 +65,7 @@ const TABLE: Record<OrdersLang, Record<string, string>> = {
     prep_stock_to_kitchen: "На кухню",
     prep_stock_move_hint_v2:
       "Произвели → сразу на кухню · На склад / На кухню → заявка в Zalo, остаток на месте назначения после «Получено»",
+    prep_stock_move_hint_kitchen: "Произвели → сразу на кухню",
     prep_stock_transfer_create_hint:
       "Создаётся заявка: списание с источника сразу. Назначение пополнится после «Товар получен».",
     prep_stock_transfers_pending: "Заявки на перемещение",
@@ -333,6 +334,7 @@ const TABLE: Record<OrdersLang, Record<string, string>> = {
     prep_stock_to_kitchen: "To kitchen",
     prep_stock_move_hint_v2:
       "Produced → kitchen now · To warehouse / To kitchen → Zalo request; destination stock after Received",
+    prep_stock_move_hint_kitchen: "Produced → kitchen now",
     prep_stock_transfer_create_hint:
       "Creates a request: source is deducted now. Destination is added after Goods received.",
     prep_stock_transfers_pending: "Transfer requests",
@@ -599,6 +601,7 @@ const TABLE: Record<OrdersLang, Record<string, string>> = {
     prep_stock_to_kitchen: "Về bếp",
     prep_stock_move_hint_v2:
       "Đã sản xuất → vào bếp ngay · Sang kho / Về bếp → đơn Zalo; cộng tồn đích sau Đã nhận",
+    prep_stock_move_hint_kitchen: "Đã sản xuất → vào bếp ngay",
     prep_stock_transfer_create_hint:
       "Tạo đơn: trừ nguồn ngay. Cộng đích sau khi bấm Đã nhận hàng.",
     prep_stock_transfers_pending: "Đơn chuyển",
