@@ -17,7 +17,7 @@ export function initialWarehouses(
   const preset = active.find((w) => w.id === requested)?.id ?? null;
   const prep = byKind("prep_kitchen");
   if (type === "receipt") return { warehouse_id: preset ?? prep, target_warehouse_id: null };
-  const source = preset ?? byKind("warehouse") ?? active[0]?.id ?? null;
+  const source = preset ?? byKind("warehouse") ?? prep ?? active[0]?.id ?? null;
   if (type === "production") {
     const dest = preset ?? prep ?? source;
     return { warehouse_id: dest, target_warehouse_id: dest };

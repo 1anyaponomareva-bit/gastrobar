@@ -340,7 +340,7 @@ export function WarehousesPage() {
     <>
       <PageHead
         title={T("Склады", "Locations", "Kho")}
-        sub={T("Места, где лежат продукты: основной склад, кухня заготовок, онлайн-кухня, фудтрак.", "Places where products are kept: main warehouse, prep kitchen, online kitchen, food truck.", "Nơi để hàng: kho chính, bếp sơ chế, bếp online, xe bán đồ ăn.")}
+        sub={T("Место, где лежат продукты: кухня GastroFood.", "Where products are kept: the GastroFood kitchen.", "Nơi để hàng: bếp GastroFood.")}
       />
       <StockMobileNav active="/erp/stock/warehouses" />
       <RefList<ErpWarehouse>

@@ -727,7 +727,7 @@ test("pre-order PDF omits warehouse/address; final PDF has one labeled warehouse
   assert.ok(preMeta.some((line) => line.includes("Kính gửi Quý Nhà cung cấp")));
   assert.ok(preMeta.some((line) => line.includes("đơn đặt hàng dự kiến")));
   assert.equal(
-    preMeta.some((line) => /Recipient \/|Delivery address \/|Warehouse \/ Kho:|Address \/ Địa chỉ:|Phone \/|Mường Thanh|152 Lk 77/.test(line)),
+    preMeta.some((line) => /Recipient \/|Delivery address \/|Warehouse \/ Kho:|Address \/ Địa chỉ:|Phone \/|Cồn Tân Lập|152 Lk 77/.test(line)),
     false,
   );
   assert.equal(
@@ -736,7 +736,7 @@ test("pre-order PDF omits warehouse/address; final PDF has one labeled warehouse
   );
   assert.deepEqual(orderPdfFooterLines(), []);
   assert.equal(
-    orderPdfFooterLines().some((line) => /GASTROFOOD|Mường Thanh|152 Lk 77/.test(line)),
+    orderPdfFooterLines().some((line) => /GASTROFOOD|Cồn Tân Lập|152 Lk 77/.test(line)),
     false,
   );
   assert.equal(formatOrderPdfQtyCell(pre!.lines[0]), "2");
@@ -785,7 +785,7 @@ test("pre-order PDF omits warehouse/address; final PDF has one labeled warehouse
   );
   assert.ok(finalMeta.some((line) => line.startsWith("Phone / Điện thoại:") && line.includes(ORDER_PDF_PREP_KITCHEN_PHONE)));
   assert.equal(
-    finalMeta.some((line) => /Mường Thanh Viễn Triều|Prep Kitchen/.test(line)),
+    finalMeta.some((line) => /Cồn Tân Lập|Prep Kitchen/.test(line)),
     false,
   );
 
@@ -801,7 +801,7 @@ test("pre-order PDF omits warehouse/address; final PDF has one labeled warehouse
   assert.equal(prepMeta.filter((line) => line.startsWith("Recipient / Người nhận:")).length, 1);
   assert.equal(prepMeta.filter((line) => line.startsWith("Warehouse / Kho:")).length, 0);
   assert.ok(prepMeta.some((line) => line === "Recipient / Người nhận: GASTROFOOD Prep Kitchen / Bếp sơ chế"));
-  assert.ok(prepMeta.some((line) => line.startsWith("Delivery address / Địa chỉ giao hàng:") && line.includes("Mường Thanh Viễn Triều")));
+  assert.ok(prepMeta.some((line) => line.startsWith("Delivery address / Địa chỉ giao hàng:") && line.includes("Cồn Tân Lập")));
   assert.equal(
     prepMeta.some((line) => /152 Lk 77/.test(line)),
     false,

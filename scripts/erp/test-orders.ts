@@ -199,12 +199,20 @@ async function main() {
     const saved = await j("select public.erp_order_save_draft($1, $2::jsonb, $3)", [
       supplier,
       JSON.stringify({
-        warehouseId: mainWh,
+        warehouseId: prep,
         lines: [{ product_id: beef, qty: 1 }],
       }),
       ACTOR,
     ]);
-    assert.equal(saved.warehouseId, mainWh);
+    assert.equal(saved.warehouseId, prep);
+    await expectError(
+      q("select public.erp_order_save_draft($1, $2::jsonb, $3)", [
+        supplier,
+        JSON.stringify({ warehouseId: mainWh, lines: [{ product_id: beef, qty: 1 }] }),
+        ACTOR,
+      ]),
+      "ERP_WAREHOUSE_ARCHIVED",
+    );
     const location = await value<string>(
       "insert into public.erp_locations (code, name) values ('test-sales-point', 'Sales Point') returning id",
     );
@@ -296,7 +304,7 @@ async function main() {
     assert.equal(preMeta[0].startsWith("Order / Số:"), true);
     assert.equal(preMeta[1].startsWith("Date / Ngày:"), true);
     assert.equal(
-      preMeta.some((line) => /Recipient \/|Delivery address \/|Warehouse \/ Kho:|Address \/ Địa chỉ:|Phone \/|Mường Thanh|152 Lk 77/.test(line)),
+      preMeta.some((line) => /Recipient \/|Delivery address \/|Warehouse \/ Kho:|Address \/ Địa chỉ:|Phone \/|Cồn Tân Lập|152 Lk 77/.test(line)),
       false,
     );
     const file1 = getOrderPdfFileName(snap);
@@ -596,14 +604,15 @@ async function main() {
     const prepRow = await one<{ address: string; phone: string }>(
       "select address, phone from public.erp_warehouses where code = 'prep-kitchen'",
     );
-    const whRow = await one<{ address: string; phone: string }>(
-      "select address, phone from public.erp_warehouses where code = 'warehouse'",
+    const whRow = await one<{ address: string; phone: string; archived_at: string | null }>(
+      "select address, phone, archived_at from public.erp_warehouses where code = 'warehouse'",
     );
-    assert.match(prepRow.address, /Mường Thanh Viễn Triều/);
+    assert.match(prepRow.address, /Cồn Tân Lập/);
     assert.equal(prepRow.phone, "+84 98 863 15 07");
     assert.match(whRow.address, /152 Lk 77 Đường số 51/);
     assert.match(whRow.address, /Phường Nam Nha Trang, Tỉnh Khánh Hòa/);
     assert.equal(whRow.phone, "+84 98 863 15 07");
+    assert.ok(whRow.archived_at, "extra warehouse is archived");
 
     const extra = await value<string>("select public.erp_save_ref('warehouse', $1::jsonb, $2)", [
       JSON.stringify({ name: "PDF stand", kind: "other", address: "Stand 1", phone: "+84 11" }),
@@ -626,9 +635,18 @@ async function main() {
     assert.equal(kept.name, "PDF stand 2");
     assert.equal(kept.address, "Stand 1", "name-only save does not wipe address");
 
+    const pdfWh = await value<string>("select public.erp_save_ref('warehouse', $1::jsonb, $2)", [
+      JSON.stringify({
+        name: "Warehouse / Kho",
+        kind: "warehouse",
+        address: "152 Lk 77 Đường số 51\nPhường Nam Nha Trang, Tỉnh Khánh Hòa",
+        phone: "+84 98 863 15 07",
+      }),
+      ACTOR,
+    ]);
     const whDraft = await j("select public.erp_order_save_draft($1, $2::jsonb, $3)", [
       supplier,
-      JSON.stringify({ warehouseId: mainWh, lines: [{ product_id: beef, qty: 1 }] }),
+      JSON.stringify({ warehouseId: pdfWh, lines: [{ product_id: beef, qty: 1 }] }),
       ACTOR,
     ]);
     const pre = await j("select public.erp_order_pdf_revision($1, $2)", [whDraft.id, ACTOR]);
@@ -637,7 +655,7 @@ async function main() {
     assert.equal(preSnap.kind, "pre");
     const preMeta = orderPdfHeaderMeta(preSnap);
     assert.equal(
-      preMeta.some((line) => /Recipient \/|Delivery address \/|Warehouse \/ Kho:|Address \/ Địa chỉ:|Phone \/|Mường Thanh|152 Lk 77/.test(line)),
+      preMeta.some((line) => /Recipient \/|Delivery address \/|Warehouse \/ Kho:|Address \/ Địa chỉ:|Phone \/|Cồn Tân Lập|152 Lk 77/.test(line)),
       false,
     );
     await makeOrderPdfBlob(preSnap);
@@ -653,14 +671,14 @@ async function main() {
     assert.ok(finalMeta.some((line) => line === "Recipient / Người nhận: GASTROFOOD Warehouse / Kho"));
     assert.ok(finalMeta.some((line) => line.startsWith("Delivery address / Địa chỉ giao hàng:") && line.includes("152 Lk 77 Đường số 51")));
     assert.equal(
-      finalMeta.some((line) => /Mường Thanh/.test(line)),
+      finalMeta.some((line) => /Cồn Tân Lập/.test(line)),
       false,
     );
     assert.match(getOrderPdfFileName(finalSnap), /^Order_Test-MM_\d{4}-\d{2}-\d{2}\.pdf$/);
     const stored = asJson(await value("select public.erp_order_pdf_input($1)", [whDraft.id])) as unknown as OrderPdfInput;
     assert.equal(stored.kind, "final", "place refreshes snapshot kind to final");
     await makeOrderPdfBlob(finalSnap);
-    assert.equal(await stock(beef, mainWh), 0, "place does not move stock");
+    assert.equal(await stock(beef, pdfWh), 0, "place does not move stock");
   });
 
   await test("PDF qty cell is the pack count only (2), not 24 l or 2 box", async () => {

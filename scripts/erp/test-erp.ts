@@ -915,7 +915,12 @@ async function main() {
     await applyMigration(db);
     assert.equal(n(await value("select count(*) from public.erp_warehouses")), 4);
     assert.equal(n(await value("select count(*) from public.erp_sales_channels")), 3);
+    assert.match(String(await value("select address from public.erp_warehouses where code = 'prep-kitchen'")), /Cồn Tân Lập/);
+    assert.ok(await value("select archived_at from public.erp_warehouses where code = 'warehouse'"));
   });
+
+  // Later stock tests still move goods through the historical warehouse row.
+  await q("update public.erp_warehouses set archived_at = null where code = 'warehouse'");
 
   await test("anon and authenticated have no access", async () => {
     for (const role of ["anon", "authenticated"]) {
@@ -1716,7 +1721,7 @@ async function main() {
     const prepContact = await one<{ address: string; phone: string }>(
       "select address, phone from public.erp_warehouses where code = 'prep-kitchen'",
     );
-    assert.match(prepContact.address, /Mường Thanh Viễn Triều/);
+    assert.match(prepContact.address, /Cồn Tân Lập/);
     assert.equal(prepContact.phone, "+84 98 863 15 07");
     await q("select public.erp_set_archived('warehouse', $1, true, $2)", [id, ACTOR]);
     await expectError(q("select public.erp_set_archived('warehouse', $1, true, $2)", [prep, ACTOR]), "ERP_HAS_STOCK");
@@ -2004,22 +2009,26 @@ async function main() {
   });
 
   await test("receipt location: Prep by default, explicit wins, never Warehouse, none without Prep", async () => {
+    await q("update public.erp_warehouses set archived_at = coalesce(archived_at, now()) where code = 'warehouse'");
     const list = await q<{ id: string; kind: string; archived_at: string | null }>("select id, kind, archived_at from public.erp_warehouses");
     const main = list.find((w) => w.kind === "warehouse")!.id;
     assert.deepEqual(initialWarehouses("receipt", list, null), { warehouse_id: prep, target_warehouse_id: null });
     assert.equal(initialWarehouses("receipt", list, online).warehouse_id, online, "explicit location wins");
-    assert.equal(initialWarehouses("receipt", list, main).warehouse_id, main, "explicit Warehouse is allowed");
+    assert.equal(initialWarehouses("receipt", list, main).warehouse_id, prep, "archived Warehouse falls back to Prep");
     assert.equal(initialWarehouses("receipt", list, "00000000-0000-0000-0000-000000000000").warehouse_id, prep, "unknown id falls back to Prep");
     const noPrep = list.map((w) => (w.kind === "prep_kitchen" ? { ...w, archived_at: "2026-11-01" } : w));
     assert.equal(initialWarehouses("receipt", noPrep, null).warehouse_id, null, "no active Prep: the user must choose");
     assert.equal(initialWarehouses("receipt", noPrep, prep).warehouse_id, null, "an archived Prep is not offered");
     assert.equal(initialWarehouses("receipt", list.filter((w) => w.kind !== "prep_kitchen"), null).warehouse_id, null);
-    // Other documents keep their old defaults.
+    // Other documents use Prep Kitchen when the extra warehouse is archived.
     assert.deepEqual(initialWarehouses("production", list, null), { warehouse_id: prep, target_warehouse_id: prep });
-    assert.deepEqual(initialWarehouses("transfer", list, null), { warehouse_id: main, target_warehouse_id: prep });
-    assert.equal(initialWarehouses("writeoff", list, null).warehouse_id, main);
+    const transferDefault = initialWarehouses("transfer", list, null);
+    assert.equal(transferDefault.warehouse_id, prep);
+    assert.notEqual(transferDefault.target_warehouse_id, prep);
+    assert.equal(initialWarehouses("writeoff", list, null).warehouse_id, prep);
     assert.equal(initialWarehouses("count", list, online).warehouse_id, online);
     assert.equal(n(await value("select count(*) from public.erp_warehouses")), list.length, "no location created");
+    await q("update public.erp_warehouses set archived_at = null where code = 'warehouse'");
 
     // A saved draft keeps its location when the supplier and lines change.
     const supplier = await value<string>("select id from public.erp_suppliers order by code limit 1");

@@ -48,7 +48,7 @@ export function orderPdfPreNoticeParagraphs(): string[] {
 }
 
 export const ORDER_PDF_PREP_KITCHEN_ADDRESS =
-  "Khối 12A tòa OC3 thuộc dự án Mường Thanh Viễn Triều, Phường Bắc Nha Trang, Khánh Hòa";
+  "LK 1B-21, KDC Cồn Tân Lập, Phường Nha Trang, Tỉnh Khánh Hòa, Việt Nam";
 
 export const ORDER_PDF_PREP_KITCHEN_PHONE = "+84 98 863 15 07";
 

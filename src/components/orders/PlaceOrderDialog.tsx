@@ -68,17 +68,19 @@ export function PlaceOrderDialog({
             </p>
           </div>
         ) : null}
-        <div className="orders-field" style={{ marginBottom: 10 }}>
-          <label>{t("warehouse")}</label>
-          <select className="orders-select" value={warehouseId} onChange={(event) => onWarehouse(event.target.value)}>
-            <option value="">{t("warehouse")}</option>
-            {warehouses.map((row) => (
-              <option key={row.id} value={row.id}>
-                {row.name}
-              </option>
-            ))}
-          </select>
-        </div>
+        {warehouses.length > 1 ? (
+          <div className="orders-field" style={{ marginBottom: 10 }}>
+            <label>{t("warehouse")}</label>
+            <select className="orders-select" value={warehouseId} onChange={(event) => onWarehouse(event.target.value)}>
+              <option value="">{t("warehouse")}</option>
+              {warehouses.map((row) => (
+                <option key={row.id} value={row.id}>
+                  {row.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        ) : null}
         <div className="orders-field" style={{ marginBottom: 10 }}>
           <label>{t("expected_delivery")}</label>
           <input className="orders-input" type="date" value={expectedDelivery} onChange={(event) => onExpectedDelivery(event.target.value)} />

@@ -391,7 +391,7 @@ function drawTableRow(
   ctx.y = rowTop - total;
 }
 
-function drawStockTableHeader(ctx: PdfContext, labels: StaffInventoryPdfLabels) {
+function drawStockTableHeader(ctx: PdfContext, labels: StaffInventoryPdfLabels, showWarehouse: boolean) {
   const height = 20;
   const total = height + 6;
 
@@ -403,7 +403,9 @@ function drawStockTableHeader(ctx: PdfContext, labels: StaffInventoryPdfLabels) 
   drawTextLine(ctx, "#", MARGIN_LEFT + 8, baseline, 8, ctx.fontBold);
   drawTextLine(ctx, labels.colItem, MARGIN_LEFT + 28, baseline, 8, ctx.fontBold);
   drawTextLine(ctx, labels.colRestaurant, STOCK_COL_IN_HOUSE, baseline, 8, ctx.fontBold);
-  drawTextLine(ctx, labels.colWarehouse, STOCK_COL_WAREHOUSE, baseline, 8, ctx.fontBold);
+  if (showWarehouse) {
+    drawTextLine(ctx, labels.colWarehouse, STOCK_COL_WAREHOUSE, baseline, 8, ctx.fontBold);
+  }
   drawTextLine(ctx, labels.colChangeDate, STOCK_COL_CHANGE_DATE, baseline, 8, ctx.fontBold);
   drawTextLine(ctx, labels.colTask, STOCK_COL_TASK, baseline, 8, ctx.fontBold);
 
@@ -459,7 +461,7 @@ function previousStockLines(row: StaffStockRow): string[] {
   return [...(date ? [date] : []), qty || "—"];
 }
 
-function drawStockRow(ctx: PdfContext, row: StaffStockRow, index: number) {
+function drawStockRow(ctx: PdfContext, row: StaffStockRow, index: number, showWarehouse: boolean) {
   const flagged = row.task !== null;
   const inHouseLines = row.hasRestaurant
     ? stockQtyLines(row.restaurantLabel, row.restaurant, row.unit)
@@ -515,15 +517,17 @@ function drawStockRow(ctx: PdfContext, row: StaffStockRow, index: number) {
     row.lowInHouse ? ctx.fontBold : ctx.font,
     row.lowInHouse ? COLORS.red : COLORS.text,
   );
-  drawStockQtyBlock(
-    ctx,
-    warehouseLines,
-    STOCK_COL_WAREHOUSE,
-    baseline,
-    8,
-    row.lowWarehouse ? ctx.fontBold : ctx.font,
-    row.lowWarehouse ? COLORS.red : COLORS.text,
-  );
+  if (showWarehouse) {
+    drawStockQtyBlock(
+      ctx,
+      warehouseLines,
+      STOCK_COL_WAREHOUSE,
+      baseline,
+      8,
+      row.lowWarehouse ? ctx.fontBold : ctx.font,
+      row.lowWarehouse ? COLORS.red : COLORS.text,
+    );
+  }
   drawStockQtyBlock(
     ctx,
     previousLines,
@@ -566,8 +570,9 @@ export async function makeStaffInventoryPdfBlob(
     });
 
     if (stockRows.length) {
-      drawStockTableHeader(ctx, options.labels);
-      stockRows.forEach((row, index) => drawStockRow(ctx, row, index));
+      const showWarehouse = stockRows.some((row) => !row.noWarehouse);
+      drawStockTableHeader(ctx, options.labels, showWarehouse);
+      stockRows.forEach((row, index) => drawStockRow(ctx, row, index, showWarehouse));
       ctx.y -= 4;
     }
   }

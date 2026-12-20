@@ -237,7 +237,7 @@ export const STAFF_ORDER_ITEMS: StaffOrderItem[] = STAFF_ORDER_CATEGORIES.flatMa
 
 export const STAFF_ORDER_COMPANY_FOOTER = [
   "GASTROFOOD",
-  "Khối 12A tòa OC3 thuộc dự án Mường Thanh Viễn Triều, Phường Bắc Nha Trang, Khánh Hòa",
+  "LK 1B-21, KDC Cồn Tân Lập, Phường Nha Trang, Tỉnh Khánh Hòa, Việt Nam",
   "+84 98 863 15 07",
 ];
 

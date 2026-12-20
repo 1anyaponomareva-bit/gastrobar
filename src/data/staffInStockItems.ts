@@ -80,7 +80,7 @@ export const PREP_STOCK_DEFAULT_PACK_SIZE = 20;
 function packed(
   partial: Omit<StaffStockItem, "packSize"> & { packSize?: number },
 ): StaffStockItem {
-  return { packSize: PREP_STOCK_DEFAULT_PACK_SIZE, ...partial };
+  return { noWarehouse: true, packSize: PREP_STOCK_DEFAULT_PACK_SIZE, ...partial };
 }
 
 function sauce(id: string, en: string, ru: string, vn: string): StaffStockItem {
