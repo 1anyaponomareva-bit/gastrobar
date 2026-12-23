@@ -1706,3 +1706,85 @@ button.orders-prepStockBal.tap:active {
     z-index: 1;
   }
 }
+
+/* Prep Stock order editor in the orders admin */
+.orders-prepOrderList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.orders-prepOrderRow {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) 40px 40px;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.orders-prepOrderName {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 48px;
+  padding: 6px 10px;
+  border: 1px solid #e3e3e3;
+  border-radius: 12px;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+
+.orders-prepOrderName b {
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.staff-admin .orders-prepOrderRow button:not(.statusBox) {
+  padding: 0;
+  border: 1px solid #e3e3e3;
+  border-radius: 12px;
+  background: #fff;
+  color: #111;
+  font-size: 15px;
+  touch-action: manipulation;
+}
+
+.staff-admin .orders-prepOrderRow button.orders-prepOrderHandle:not(.statusBox) {
+  color: #888;
+  font-size: 20px;
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+}
+
+.staff-admin .orders-prepOrderRow button.orders-prepOrderArrow:disabled {
+  opacity: 0.3;
+}
+
+.orders-prepOrderRow.dragging .orders-prepOrderName {
+  border-color: #ffcf33;
+  box-shadow: 0 6px 18px #0002;
+}
+
+.staff-admin .orders-prepOrderRow.dragging button.orders-prepOrderHandle:not(.statusBox) {
+  background: #ffcf33;
+  border-color: #ffcf33;
+  color: #111;
+}
+
+.orders-prepOrderStatus {
+  position: sticky;
+  bottom: 10px;
+  margin: 8px auto 0;
+  width: fit-content;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #111;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 800;
+  pointer-events: none;
+}
+
+.orders-prepOrderStatus.failed {
+  background: #c62828;
+}

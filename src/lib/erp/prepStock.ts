@@ -1,5 +1,6 @@
 import { type StaffStockItem } from "@/data/staffInStockItems";
 import { check, ErpHttpError, erpDb, rpc } from "@/lib/erp/server";
+import { applyPrepStockOrder, mergePrepStockOrder } from "@/lib/orders/prepStockOrder";
 
 if (typeof window !== "undefined") throw new Error("erp/prepStock is server-only");
 
@@ -226,12 +227,11 @@ export async function listPrepStockItems(opts?: {
   includeArchived?: boolean;
 }): Promise<PrepStockCatalogItem[]> {
   const includeArchived = Boolean(opts?.includeArchived);
-  const active = await listErpFlaggedPrepStockItems();
-  if (!includeArchived) {
-    return active.sort(
-      (a, b) => a.sortOrder - b.sortOrder || a.name.en.localeCompare(b.name.en) || a.id.localeCompare(b.id),
-    );
-  }
+  const [flagged, saved] = await Promise.all([listErpFlaggedPrepStockItems(), readCatalogRows(false)]);
+  const active = saved
+    ? applyPrepStockOrder(flagged, new Map(saved.map((row) => [row.id, Number(row.sort_order) || 0])))
+    : flagged;
+  if (!includeArchived) return active;
   const rows = await readCatalogRows(true);
   const byId = new Map(active.map((item) => [item.id, item]));
   for (const row of rows ?? []) {
@@ -372,7 +372,8 @@ export async function upsertPrepStockItem(input: {
   }
 
   const current = existing.find((row) => row.id === id);
-  const sortOrder = current
+  // A product flagged again counts as new and goes to the end of the list.
+  const sortOrder = current && !current.archived_at
     ? Number(current.sort_order) || 0
     : (existing.reduce((max, row) => Math.max(max, Number(row.sort_order) || 0), 0) || 0) + 10;
 
@@ -393,6 +394,38 @@ export async function upsertPrepStockItem(input: {
     "id,name_en,name_ru,name_vn,note,no_warehouse,sort_order,archived_at",
   ).single();
   return fromDbRow(check(saved) as DbItemRow);
+}
+
+/** Saves the Prep Stock order in one statement; unknown ids are ignored. */
+export async function reorderPrepStockItems(input: {
+  ids: string[];
+  actor: string;
+}): Promise<PrepStockCatalogItem[]> {
+  if (!input.ids.length) throw new ErpHttpError(400, "ERP_INVALID", "ids");
+  const [items, rows] = await Promise.all([listPrepStockItems(), readCatalogRows(true)]);
+  if (rows === null) throw new ErpHttpError(503, "ERP_NOT_INSTALLED", "erp_prep_stock_items");
+  const itemById = new Map(items.map((item) => [item.id, item]));
+  const rowById = new Map(rows.map((row) => [row.id, row]));
+  const order = mergePrepStockOrder(items.map((item) => item.id), input.ids);
+  const updatedAt = new Date().toISOString();
+  const payload = order.map((id, index) => {
+    const item = itemById.get(id) as PrepStockCatalogItem;
+    const row = rowById.get(id);
+    return {
+      id,
+      name_en: row?.name_en ?? item.name.en ?? "",
+      name_ru: row?.name_ru ?? item.name.ru ?? "",
+      name_vn: row?.name_vn ?? item.name.vn ?? "",
+      note: item.note ?? "",
+      no_warehouse: Boolean(item.noWarehouse),
+      sort_order: (index + 1) * 10,
+      archived_at: null,
+      updated_at: updatedAt,
+      updated_by: input.actor,
+    };
+  });
+  check(await erpDb().from("erp_prep_stock_items").upsert(payload, { onConflict: "id" }).select("id"));
+  return order.map((id, index) => ({ ...(itemById.get(id) as PrepStockCatalogItem), sortOrder: (index + 1) * 10 }));
 }
 
 export async function archivePrepStockItem(input: {

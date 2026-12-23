@@ -654,6 +654,10 @@ export async function reorderAdminProducts(ids: string[]): Promise<OrderProduct[
   return listOf(asRecord(data), ["products"], productOf).filter((row) => row.id);
 }
 
+export async function reorderAdminPrepStock(ids: string[]): Promise<void> {
+  await json("/api/orders/admin/reorder", { method: "PUT", body: JSON.stringify({ prepStock: ids }) });
+}
+
 export async function reorderAdminSuppliers(ids: string[]): Promise<OrderSupplier[]> {
   invalidateOrderCatalogClientCache();
   const data = await json("/api/orders/admin/reorder", { method: "PUT", body: JSON.stringify({ suppliers: ids }) });

@@ -22,7 +22,6 @@ import {
   splitPackQty,
   type StaffStockItem,
 } from "@/data/staffInStockItems";
-import { compareCatalogNames } from "@/lib/orders/orderList";
 import { STAFF_INVENTORY_VENUE_LABELS } from "@/data/staffInventoryItems";
 import {
   createPrepStockTransfer,
@@ -410,20 +409,10 @@ export function PrepStockPage() {
 
   const pcsLabel = t("prep_stock_pcs_short");
 
-  const sortedStockItems = useMemo(
-    () =>
-      [...stockItems].sort(
-        (a, b) =>
-          compareCatalogNames(staffStockLabel(a, lang), staffStockLabel(b, lang), lang) ||
-          a.id.localeCompare(b.id),
-      ),
-    [stockItems, lang],
-  );
-
   const visibleStockItems = useMemo(() => {
     const query = search.toLowerCase().trim();
-    if (!query) return sortedStockItems;
-    return sortedStockItems.filter((item) => {
+    if (!query) return stockItems;
+    return stockItems.filter((item) => {
       const label = staffStockLabel(item, lang).toLowerCase();
       const note = staffStockNote(item).toLowerCase();
       const en = String(item.name.en || "").toLowerCase();
@@ -440,7 +429,7 @@ export function PrepStockPage() {
         item.id.toLowerCase().includes(query)
       );
     });
-  }, [sortedStockItems, search, lang]);
+  }, [stockItems, search, lang]);
 
   const handleExportPdf = useCallback(async () => {
     if (exportingPdf) return;
@@ -464,7 +453,7 @@ export function PrepStockPage() {
         ? formatVietnamDateTime(baseline.at)
         : "";
 
-      const stockRows = sortedStockItems.map((item) => {
+      const stockRows = stockItems.map((item) => {
         const bal = balances[item.id] ?? { kitchen: 0, warehouse: 0, total: 0 };
         const prev = baseline?.items[item.id];
         const hasRestaurant = true;
@@ -537,7 +526,7 @@ export function PrepStockPage() {
     } finally {
       setExportingPdf(false);
     }
-  }, [balances, date, employee, exportingPdf, lang, pcsLabel, sortedStockItems, t]);
+  }, [balances, date, employee, exportingPdf, lang, pcsLabel, stockItems, t]);
 
   return (
     <div className="orders-prepStock">
@@ -604,10 +593,10 @@ export function PrepStockPage() {
       </div>
 
       <div className="orders-prepStockList">
-        {!sortedStockItems.length && !refreshing ? (
+        {!stockItems.length && !refreshing ? (
           <p className="orders-prepStockMoveHint">{t("prep_stock_catalog_empty")}</p>
         ) : null}
-        {sortedStockItems.length && !visibleStockItems.length ? (
+        {stockItems.length && !visibleStockItems.length ? (
           <p className="orders-prepStockMoveHint">{t("empty_search")}</p>
         ) : null}
         {visibleStockItems.map((item) => {

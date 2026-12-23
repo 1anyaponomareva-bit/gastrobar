@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { AdminAuthForm, AdminNameForm } from "@/components/recipes/AdminAuthForm";
 import { translate } from "@/lib/i18n";
 import { ErpFormHost } from "@/components/erp/ErpFormHost";
 import { ProductCard } from "@/components/erp/ProductsPage";
-import { archiveAdmin, getAdminCatalog, saveAdminSupplier } from "@/lib/orders/api";
+import { archiveAdmin, getAdminCatalog, reorderAdminPrepStock, saveAdminSupplier } from "@/lib/orders/api";
 import { ORDERS_ADMIN_PATH } from "@/lib/erp/menuListQuery";
 import {
   ALL_CATEGORY_TAB,
@@ -16,6 +16,7 @@ import {
   withVisibleCategories,
 } from "@/lib/orders/orderList";
 import { OrderCategoryTabs } from "./OrderCategoryTabs";
+import { PrepStockOrderList } from "./PrepStockOrderList";
 import { productDisplayName } from "@/lib/erp/productName";
 import { ordersT } from "@/lib/orders/i18n";
 import {
@@ -27,7 +28,6 @@ import {
   savePrepStockSettings,
   type PrepStockCatalogItemRow,
 } from "@/lib/orders/prepStockApi";
-import { staffStockLabel } from "@/data/staffInStockItems";
 import type { OrderProduct, OrderSupplier } from "@/lib/orders/types";
 import { useOrders } from "./OrdersShell";
 import "@/components/staff/staff-inventory.css";
@@ -165,6 +165,30 @@ function CatalogEditor({ email, onLogout, onExpired }: { email: string; onLogout
     } finally {
       setBusy(false);
     }
+  };
+
+  const [orderStatus, setOrderStatus] = useState<"saving" | "saved" | "failed" | null>(null);
+  const orderQueue = useRef<Promise<void>>(Promise.resolve());
+  const orderPending = useRef(0);
+
+  // Saves run one after another so quick taps cannot overwrite a newer order with an older one.
+  const savePrepOrder = (next: PrepStockCatalogItemRow[]) => {
+    const ids = next.map((item) => item.id);
+    orderPending.current += 1;
+    setOrderStatus("saving");
+    orderQueue.current = orderQueue.current.then(async () => {
+      try {
+        await reorderAdminPrepStock(ids);
+        orderPending.current -= 1;
+        if (!orderPending.current) setOrderStatus("saved");
+      } catch (error) {
+        orderPending.current -= 1;
+        const status = error && typeof error === "object" && "status" in error ? Number((error as { status?: number }).status) : 0;
+        if (status === 401) onExpired();
+        setOrderStatus("failed");
+        if (!orderPending.current) await loadPrep().catch(() => {});
+      }
+    });
   };
 
   const categoryLabels = useMemo(
@@ -365,19 +389,18 @@ function CatalogEditor({ email, onLogout, onExpired }: { email: string; onLogout
         <div className="mode">
           <span>{t("admin_prep_hint")}</span>
         </div>
-        {prepItems.map((item) => {
-          const label = staffStockLabel(item, lang);
-          const note = String(item.note || "").trim();
-          return (
-            <div key={item.id} className="staffAdminRow">
-              <b>
-                {label}
-                {note ? <span className="orders-prepStockNote"> / {note}</span> : null}
-              </b>
-              <span>ERP</span>
-            </div>
-          );
-        })}
+        <PrepStockOrderList
+          items={prepItems}
+          lang={lang}
+          labels={{ drag: t("admin_prep_drag"), up: t("admin_prep_up"), down: t("admin_prep_down") }}
+          onChange={setPrepItems}
+          onCommit={savePrepOrder}
+        />
+        {orderStatus ? (
+          <div className={`orders-prepOrderStatus ${orderStatus === "failed" ? "failed" : ""}`} role="status">
+            {t(`admin_prep_order_${orderStatus}`)}
+          </div>
+        ) : null}
         {!prepItems.length ? (
           <div className="empty">Пока пусто — включите галку в ERP</div>
         ) : null}
