@@ -90,6 +90,14 @@ export function bonusDisplayTitleT(
       return t("bonus_title_wheel_tincture");
     case "wheel_snack":
       return t("bonus_title_wheel_snack");
+    case "wheel_cocktail":
+      return t("bonus_title_wheel_cocktail");
+    case "wheel_d50_cocktail":
+      return t("bonus_title_wheel_d50_cocktail");
+    case "wheel_d50_tincture":
+      return t("bonus_title_wheel_d50_tincture");
+    case "wheel_jackpot":
+      return t("bonus_title_wheel_jackpot");
     case "beer":
       return name ? t("bonus_won_name").replace("{name}", name) : t("bonus_title_beer_fb");
     case "free_shot":
@@ -144,6 +152,11 @@ export function bonusDisplayDescriptionT(
       return t("bonus_desc_wheel_tincture").replace("{hours}", h);
     case "wheel_snack":
       return t("bonus_desc_wheel_snack").replace("{hours}", h);
+    case "wheel_cocktail":
+    case "wheel_d50_cocktail":
+    case "wheel_d50_tincture":
+    case "wheel_jackpot":
+      return t("bonus_desc_wheel_lucky").replace("{hours}", h);
     case "beer":
     case "free_shot":
       return name

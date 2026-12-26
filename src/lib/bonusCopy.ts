@@ -28,7 +28,11 @@ export type BonusTypeKey =
   | "wheel_d50_2"
   | "wheel_beer"
   | "wheel_tincture"
-  | "wheel_snack";
+  | "wheel_snack"
+  | "wheel_cocktail"
+  | "wheel_d50_cocktail"
+  | "wheel_d50_tincture"
+  | "wheel_jackpot";
 
 export function menuProductName(
   productId: string | null,
@@ -127,6 +131,14 @@ export function bonusDisplayTitle(type: BonusTypeKey, productId: string | null):
       return "Настойка";
     case "wheel_snack":
       return "Снеки";
+    case "wheel_cocktail":
+      return "Коктейль";
+    case "wheel_d50_cocktail":
+      return "−50% на коктейль";
+    case "wheel_d50_tincture":
+      return "−50% на настойку";
+    case "wheel_jackpot":
+      return "Джекпот 200 000 ₫";
     case "beer":
       return name
         ? `Ты выиграл(а) ${name}`
@@ -189,6 +201,11 @@ export function bonusDisplayDescription(type: BonusTypeKey, productId: string | 
       return `Покажи бармену код — бонус на весь раздел «Настойки». Действует ${hours}.`;
     case "wheel_snack":
       return `Покажи бармену код — бонус на весь раздел «Снеки». Действует ${hours}.`;
+    case "wheel_cocktail":
+    case "wheel_d50_cocktail":
+    case "wheel_d50_tincture":
+    case "wheel_jackpot":
+      return `Покажи QR бармену. Получить можно только в Gastrobar. Действует ${hours}.`;
     case "beer":
     case "free_shot":
       return name

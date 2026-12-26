@@ -1,0 +1,115 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { LUCKY_WHEEL_DEFAULT_CONFIG } from "./luckyWheelConfig";
+import {
+  applyLuckyWheelPick,
+  canSpinLuckyWheel,
+  emptyLuckyWheelDay,
+  emptyLuckyWheelWeek,
+  luckyWheelSectorWeights,
+  msUntilNextLuckyWheelSpin,
+  pickWeeklyCocktailDays,
+  simulateLuckyWheelPick,
+} from "./luckyWheelEngine";
+
+function runSpins(count: number, cocktailDay: boolean) {
+  let day = emptyLuckyWheelDay();
+  let week = emptyLuckyWheelWeek(cocktailDay);
+  const config = { ...LUCKY_WHEEL_DEFAULT_CONFIG, spreadEnabled: false };
+  for (let i = 0; i < count; i += 1) {
+    const pick = simulateLuckyWheelPick(((i * 0.173) % 1), config, day, week, 1);
+    if (pick.prizeKind === "tincture" || pick.prizeKind === "beer" || pick.prizeKind === "cocktail") {
+      const next = applyLuckyWheelPick(day, week, pick);
+      day = next.day;
+      week = next.week;
+    }
+  }
+  return { day, week };
+}
+
+describe("lucky wheel new economy", () => {
+  it("keeps jackpot and discount unwinnable by default", () => {
+    const weights = luckyWheelSectorWeights(
+      LUCKY_WHEEL_DEFAULT_CONFIG,
+      emptyLuckyWheelDay(),
+      emptyLuckyWheelWeek(true),
+      1,
+    );
+    assert.equal(weights[2], 0);
+    assert.equal(weights[5], 0);
+    assert.equal(weights[7], 0);
+    assert.equal(LUCKY_WHEEL_DEFAULT_CONFIG.jackpotEnabled, false);
+    assert.equal(LUCKY_WHEEL_DEFAULT_CONFIG.discountEnabled, false);
+  });
+
+  it("does not issue a cocktail on a non-cocktail day and keeps the sector", () => {
+    const weights = luckyWheelSectorWeights(
+      LUCKY_WHEEL_DEFAULT_CONFIG,
+      emptyLuckyWheelDay(),
+      emptyLuckyWheelWeek(false),
+      1,
+    );
+    assert.equal(weights[6], 0);
+    assert.equal(weights.length, 8);
+  });
+
+  for (const count of [10, 50, 100, 500, 1000]) {
+    it(`keeps daily and weekly limits at ${count} spins`, () => {
+      const normal = runSpins(count, false);
+      assert.ok(normal.day.issuedTincture <= 2);
+      assert.ok(normal.day.issuedBeer <= 1);
+      assert.equal(normal.day.issuedCocktail, 0);
+      assert.ok(normal.day.reservedFreeCostVnd <= 35_000);
+
+      const cocktail = runSpins(count, true);
+      assert.ok(cocktail.day.issuedTincture <= 2);
+      assert.ok(cocktail.day.issuedBeer <= 1);
+      assert.ok(cocktail.day.issuedCocktail <= 1);
+      assert.ok(cocktail.day.reservedFreeCostVnd <= 65_000);
+      assert.ok(cocktail.week.issuedCocktail <= 3);
+      assert.ok(cocktail.week.reservedFreeCostVnd <= 335_000);
+    });
+  }
+
+  it("still works when free prizes are exhausted", () => {
+    const day = {
+      ...emptyLuckyWheelDay(),
+      issuedTincture: 2,
+      issuedBeer: 1,
+      issuedCocktail: 1,
+      reservedFreeCostVnd: 65_000,
+    };
+    const week = { reservedFreeCostVnd: 65_000, issuedCocktail: 1, cocktailDay: true };
+    const weights = luckyWheelSectorWeights(LUCKY_WHEEL_DEFAULT_CONFIG, day, week, 1);
+    assert.equal(weights[1], 0);
+    assert.equal(weights[3], 0);
+    assert.equal(weights[6], 0);
+    const pick = simulateLuckyWheelPick(0.4, LUCKY_WHEEL_DEFAULT_CONFIG, day, week, 1);
+    assert.equal(pick.isLoss, true);
+  });
+
+  it("counts cooldown from the last successful spin", () => {
+    const last = Date.parse("2026-12-26T20:00:00+07:00");
+    const nextMorning = Date.parse("2026-12-27T11:59:00+07:00");
+    const unlocked = Date.parse("2026-12-27T12:00:00+07:00");
+    assert.equal(canSpinLuckyWheel(last, nextMorning, 16), false);
+    assert.equal(canSpinLuckyWheel(last, unlocked, 16), true);
+    assert.ok(msUntilNextLuckyWheelSpin(last, nextMorning, 16) > 0);
+  });
+
+  it("picks three unique cocktail weekdays", () => {
+    const days = pickWeeklyCocktailDays([0.1, 0.8, 0.4]);
+    assert.equal(days.length, 3);
+    assert.equal(new Set(days).size, 3);
+  });
+
+  it("does not give every free prize at the start of the day", () => {
+    const early = luckyWheelSectorWeights(
+      LUCKY_WHEEL_DEFAULT_CONFIG,
+      { ...emptyLuckyWheelDay(), issuedTincture: 1, reservedFreeCostVnd: 10_000 },
+      emptyLuckyWheelWeek(false),
+      0,
+    );
+    assert.equal(early[1], 0);
+  });
+});

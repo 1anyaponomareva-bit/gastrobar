@@ -6,7 +6,7 @@ import {
 } from "@/lib/poster-test-auth/session";
 import { getPosterTestUserById } from "@/lib/poster-test-auth/userService";
 import type { PosterTestUser } from "@/lib/poster-test-auth/types";
-import { isPosterTestMerchantUser } from "@/lib/poster-test-auth/merchantAccess";
+import { isPosterTestMerchantEmail, isPosterTestMerchantUser } from "@/lib/poster-test-auth/merchantAccess";
 
 export async function requirePosterTestUser(): Promise<
   | { user: PosterTestUser; errorResponse: null }
@@ -80,6 +80,24 @@ export async function requirePosterTestStaff(): Promise<
     };
   }
 
+  return auth;
+}
+
+export async function requirePosterTestAdmin(): Promise<
+  | { user: PosterTestUser; errorResponse: null }
+  | { user: null; errorResponse: NextResponse }
+> {
+  const auth = await requirePosterTestStaff();
+  if (auth.errorResponse) return auth;
+  if (auth.user.role !== "admin" && !isPosterTestMerchantEmail(auth.user.email)) {
+    return {
+      user: null,
+      errorResponse: NextResponse.json(
+        { success: false, error: "FORBIDDEN", message: "Admin access required." },
+        { status: 403 },
+      ),
+    };
+  }
   return auth;
 }
 

@@ -6,33 +6,34 @@ import {
   resetPosterTestWheel,
 } from "@/lib/poster-test-auth/wheelService";
 import { isPosterTestWheelTestMode } from "@/lib/poster-test-auth/wheelTestMode";
-import type { SpinOutcome } from "@/lib/wheel";
-import type { Bonus } from "@/services/bonusService";
 
 export const runtime = "nodejs";
 
-function serializeBonus(bonus: Bonus | null) {
-  if (!bonus) return null;
+function serializeWin(win: {
+  id: string;
+  publicId: string;
+  confirmToken: string;
+  type: string;
+  prizeKind: string;
+  createdAt: number;
+  expiresAt: number;
+  redeemed: boolean;
+  status: string;
+  navBarCategory: string | null;
+} | null) {
+  if (!win) return null;
   return {
-    id: bonus.id,
-    type: bonus.type,
-    title: bonus.title,
-    productId: bonus.productId,
-    navBarCategory: bonus.navBarCategory ?? null,
-    description: bonus.description ?? null,
-    createdAt: bonus.createdAt,
-    expiresAt: bonus.expiresAt,
-    redeemed: bonus.redeemed,
-  };
-}
-
-function serializeOutcome(outcome: SpinOutcome) {
-  return {
-    segmentIndex: outcome.segmentIndex,
-    segmentId: outcome.segmentId,
-    bonusType: outcome.bonusType,
-    isLoss: outcome.isLoss,
-    isFirstWheel: outcome.isFirstWheel,
+    id: win.publicId,
+    publicId: win.publicId,
+    confirmToken: win.confirmToken,
+    type: win.type,
+    prizeKind: win.prizeKind,
+    productId: null,
+    navBarCategory: win.navBarCategory,
+    createdAt: win.createdAt,
+    expiresAt: win.expiresAt,
+    redeemed: win.redeemed,
+    status: win.status,
   };
 }
 
@@ -42,26 +43,39 @@ export async function GET() {
 
   const status = await getPosterTestWheelStatus(auth.user.id);
   if (!status) {
-    return NextResponse.json(
-      { success: false, message: "Could not load wheel status." },
-      { status: 500 },
-    );
+    return NextResponse.json({ success: false, message: "Could not load wheel status." }, { status: 500 });
   }
 
   return NextResponse.json({
     success: true,
     canSpin: status.canSpin,
     msUntilNextSpin: status.msUntilNextSpin,
-    activeBonus: serializeBonus(status.activeBonus),
+    promotionOpen: status.promotionOpen,
+    lastResult: status.lastResult
+      ? {
+          ...status.lastResult,
+          win: serializeWin(status.lastResult.win),
+        }
+      : null,
+    activeBonus: serializeWin(status.activeWin),
+    latestWinStatus: status.latestWinStatus,
     testMode: isPosterTestWheelTestMode(auth.user.email),
   });
 }
 
-export async function POST() {
+export async function POST(request: Request) {
   const auth = await requirePosterTestUser();
   if (auth.errorResponse) return auth.errorResponse;
 
-  const result = await executePosterTestWheelSpin(auth.user.id);
+  let requestId: string | null = null;
+  try {
+    const body = (await request.json()) as { requestId?: string };
+    requestId = body.requestId?.trim() || null;
+  } catch {
+    requestId = null;
+  }
+
+  const result = await executePosterTestWheelSpin(auth.user.id, requestId);
 
   if (!result.ok) {
     if (result.code === "cooldown") {
@@ -70,22 +84,28 @@ export async function POST() {
           success: false,
           error: "COOLDOWN",
           msUntilNextSpin: result.msUntilNextSpin,
+          lastResult: result.lastResult ?? null,
           message: "Wheel spin is on cooldown.",
-          testMode: isPosterTestWheelTestMode(auth.user.email),
         },
         { status: 429 },
       );
     }
-    return NextResponse.json(
-      { success: false, message: "Could not execute wheel spin." },
-      { status: 500 },
-    );
+    if (result.code === "inactive") {
+      return NextResponse.json(
+        { success: false, error: "INACTIVE", message: "Lucky Wheel promotion is not active." },
+        { status: 403 },
+      );
+    }
+    return NextResponse.json({ success: false, message: "Could not execute wheel spin." }, { status: 500 });
   }
 
   return NextResponse.json({
     success: true,
-    outcome: serializeOutcome(result.outcome),
-    bonus: serializeBonus(result.bonus),
+    outcome: {
+      ...result.outcome,
+      win: serializeWin(result.outcome.win),
+    },
+    bonus: serializeWin(result.outcome.win),
     msUntilNextSpin: result.msUntilNextSpin,
     canSpin: false,
     testMode: isPosterTestWheelTestMode(auth.user.email),
@@ -97,18 +117,12 @@ export async function DELETE() {
   if (auth.errorResponse) return auth.errorResponse;
 
   if (!isPosterTestWheelTestMode(auth.user.email)) {
-    return NextResponse.json(
-      { success: false, message: "Wheel test mode is disabled." },
-      { status: 403 },
-    );
+    return NextResponse.json({ success: false, message: "Wheel test mode is disabled." }, { status: 403 });
   }
 
   const ok = await resetPosterTestWheel(auth.user.id);
   if (!ok) {
-    return NextResponse.json(
-      { success: false, message: "Could not reset wheel state." },
-      { status: 500 },
-    );
+    return NextResponse.json({ success: false, message: "Could not reset wheel state." }, { status: 500 });
   }
 
   return NextResponse.json({

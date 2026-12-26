@@ -2,14 +2,17 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { usePosterTestAuth } from "@/components/poster-test/PosterTestAuthProvider";
+import { PosterTestLuckyWheelAdmin } from "@/components/poster-test/merchant/PosterTestLuckyWheelAdmin";
+import { PosterTestLuckyWheelStaff } from "@/components/poster-test/merchant/PosterTestLuckyWheelStaff";
 import { formatVnd } from "@/lib/poster/posterTestCartHelpers";
 import type { PosterTestOrder, PosterTestOrderStatus } from "@/lib/poster-test-auth/types";
 import { POSTER_TEST_LOGIN_PATH } from "@/lib/posterTestRoutes";
 import { useTranslation } from "@/lib/useTranslation";
 import "./poster-test-merchant.css";
 
-type MerchantTab = "new" | "active" | "ready" | "done";
+type MerchantTab = "new" | "active" | "ready" | "done" | "wheel" | "wheel-admin";
 
 const POLL_MS = 12_000;
 const SOUND_STORAGE_KEY = "poster_test_merchant_sound";
@@ -67,11 +70,12 @@ function playNewOrderSound() {
 
 export function PosterTestMerchantApp() {
   const { t } = useTranslation();
+  const searchParams = useSearchParams();
   const { user, loading, refreshSession } = usePosterTestAuth();
   const [orders, setOrders] = useState<PosterTestOrder[]>([]);
   const [fetching, setFetching] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [tab, setTab] = useState<MerchantTab>("new");
+  const [tab, setTab] = useState<MerchantTab>(searchParams.get("win") ? "wheel" : "new");
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [forbidden, setForbidden] = useState(false);
@@ -175,7 +179,7 @@ export function PosterTestMerchantApp() {
   );
 
   const counts = useMemo(() => {
-    const result: Record<MerchantTab, number> = { new: 0, active: 0, ready: 0, done: 0 };
+    const result: Record<MerchantTab, number> = { new: 0, active: 0, ready: 0, done: 0, wheel: 0, "wheel-admin": 0 };
     for (const order of orders) {
       const key = tabForStatus(order.status);
       if (key) result[key] += 1;
@@ -222,6 +226,10 @@ export function PosterTestMerchantApp() {
     { id: "active", label: t("poster_test_merchant_tab_active") },
     { id: "ready", label: t("poster_test_merchant_tab_ready") },
     { id: "done", label: t("poster_test_merchant_tab_done") },
+    { id: "wheel", label: t("lucky_wheel_staff_title") },
+    ...(user?.role === "admin" || user?.email?.toLowerCase() === "1anyaponomareva@gmail.com"
+      ? [{ id: "wheel-admin" as const, label: t("lucky_wheel_admin_title") }]
+      : []),
   ];
 
   return (
@@ -264,13 +272,19 @@ export function PosterTestMerchantApp() {
             onClick={() => setTab(item.id)}
           >
             {item.label}
-            <span className="poster-test-merchant__tab-count">{counts[item.id]}</span>
+            {item.id === "wheel" || item.id === "wheel-admin" ? null : (
+              <span className="poster-test-merchant__tab-count">{counts[item.id]}</span>
+            )}
           </button>
         ))}
       </nav>
 
       <main className="poster-test-merchant__main">
-        {fetching && orders.length === 0 ? (
+        {tab === "wheel" ? (
+          <PosterTestLuckyWheelStaff initialId={searchParams.get("win") ?? ""} initialToken={searchParams.get("token") ?? ""} />
+        ) : tab === "wheel-admin" ? (
+          <PosterTestLuckyWheelAdmin />
+        ) : fetching && orders.length === 0 ? (
           <p className="text-center text-sm text-white/50">{t("poster_test_merchant_loading")}</p>
         ) : error ? (
           <p className="text-center text-sm text-red-300">{error}</p>

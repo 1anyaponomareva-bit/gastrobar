@@ -216,7 +216,7 @@ export function BonusShowScreen({ bonus: initialBonus, onClose }: Props) {
               {t("close")}
             </button>
 
-            {isActive ? (
+            {isActive && !activeBonusStorageKey?.includes("_pt_") ? (
               <div className="flex flex-col gap-2">
                 <div
                   role="button"

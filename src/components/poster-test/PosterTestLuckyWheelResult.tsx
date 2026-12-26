@@ -1,0 +1,96 @@
+"use client";
+
+import { formatWheelCooldownRemaining } from "@/lib/wheel";
+import { useTranslation } from "@/lib/useTranslation";
+
+export type PosterTestWinTicket = {
+  publicId: string;
+  confirmToken: string;
+  prizeKind: string;
+  createdAt: number;
+  expiresAt: number;
+  status: string;
+  redeemed?: boolean;
+};
+
+function prizeTitleKey(kind: string | null | undefined, isLoss: boolean, segmentId?: string): string {
+  if (isLoss) return segmentId === "no_bonus" ? "lucky_wheel_sector_no_bonus" : "lucky_wheel_sector_mimo";
+  if (kind === "tincture") return "lucky_wheel_sector_tincture";
+  if (kind === "beer") return "lucky_wheel_sector_beer";
+  if (kind === "cocktail") return "lucky_wheel_sector_cocktail";
+  if (kind === "discount_cocktail") return "lucky_wheel_sector_discount_cocktail";
+  if (kind === "discount_tincture") return "lucky_wheel_sector_discount_tincture";
+  if (kind === "jackpot") return "lucky_wheel_sector_jackpot";
+  return "wheel_generic_win";
+}
+
+function statusKey(status: string): string {
+  if (status === "redeemed") return "lucky_wheel_status_redeemed";
+  if (status === "expired") return "lucky_wheel_status_expired";
+  if (status === "cancelled") return "lucky_wheel_status_cancelled";
+  return "lucky_wheel_status_active";
+}
+
+export function PosterTestLuckyWheelResult({
+  isLoss,
+  segmentId,
+  win,
+  msUntilNext,
+  onClose,
+}: {
+  isLoss: boolean;
+  segmentId?: string;
+  win: PosterTestWinTicket | null;
+  msUntilNext: number;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const title = t(prizeTitleKey(win?.prizeKind, isLoss, segmentId));
+
+  return (
+    <div className="w-full max-w-sm rounded-2xl bg-white/5 px-5 py-6 text-center text-white">
+      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-200/80">
+        {isLoss ? t("lucky_wheel_no_bonus_title") : t("you_won")}
+      </p>
+      <h2 className="mt-2 text-xl font-semibold">{title}</h2>
+      {isLoss ? (
+        <p className="mt-3 text-sm text-white/65">{t("lucky_wheel_no_bonus_body")}</p>
+      ) : win ? (
+        <div className="mt-4 space-y-3 text-left text-sm text-white/80">
+          <p>
+            {t("lucky_wheel_win_time")}: {new Date(win.createdAt).toLocaleString()}
+          </p>
+          <p>
+            {t("lucky_wheel_expires")}: {new Date(win.expiresAt).toLocaleString()}
+          </p>
+          <p>
+            {t("lucky_wheel_win_id")}: <span className="font-mono text-amber-200">{win.publicId}</span>
+          </p>
+          <p>
+            {t("lucky_wheel_status")}: {t(statusKey(win.status))}
+          </p>
+          <p className="text-white/60">{t("lucky_wheel_redeem_place")}</p>
+          {win.confirmToken ? (
+            <div className="flex justify-center rounded-2xl bg-white p-3">
+              <img
+                src={`/api/poster-test/wheel/win-qr?id=${encodeURIComponent(win.publicId)}&token=${encodeURIComponent(win.confirmToken)}`}
+                alt={t("lucky_wheel_qr_alt")}
+                className="h-40 w-40"
+              />
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {msUntilNext > 0 ? (
+        <p className="mt-4 font-mono text-lg text-amber-200">{formatWheelCooldownRemaining(msUntilNext)}</p>
+      ) : null}
+      <button
+        type="button"
+        onClick={onClose}
+        className="mt-5 w-full rounded-full border border-amber-400/50 py-3 text-sm font-semibold text-amber-200"
+      >
+        {t("close")}
+      </button>
+    </div>
+  );
+}

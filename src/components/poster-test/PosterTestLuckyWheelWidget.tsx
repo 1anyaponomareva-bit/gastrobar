@@ -119,11 +119,7 @@ export function PosterTestLuckyWheelWidget() {
       return;
     }
 
-    if (activeBonus) {
-      setMyBonusesOpen(true);
-    } else {
-      setWheelOpen(true);
-    }
+    setWheelOpen(true);
   };
 
   const handleCloseWheel = () => {
@@ -176,7 +172,6 @@ export function PosterTestLuckyWheelWidget() {
             <PosterTestLuckyWheelPopup
               isOpen={wheelOpen}
               onClose={handleCloseWheel}
-              activeBonusStorageKey={activeBonusStorageKey}
               onStatusChange={() => void refreshWheelStatus()}
               testMode={wheelTestMode}
               onTestReset={handleTestResetWheel}

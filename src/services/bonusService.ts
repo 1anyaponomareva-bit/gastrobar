@@ -30,7 +30,11 @@ export type BonusType =
   | "wheel_d50_2"
   | "wheel_beer"
   | "wheel_tincture"
-  | "wheel_snack";
+  | "wheel_snack"
+  | "wheel_cocktail"
+  | "wheel_d50_cocktail"
+  | "wheel_d50_tincture"
+  | "wheel_jackpot";
 
 export type BonusStatus = "active" | "redeemed" | "expired";
 
@@ -76,6 +80,10 @@ const PREFIX: Record<BonusType, string> = {
   wheel_beer: "WBEER",
   wheel_tincture: "WTINCT",
   wheel_snack: "WSNACK",
+  wheel_cocktail: "WCOCK",
+  wheel_d50_cocktail: "W50C",
+  wheel_d50_tincture: "W50T",
+  wheel_jackpot: "WJACK",
 };
 
 const TITLE_BY_TYPE: Record<BonusType, string> = {
@@ -99,6 +107,10 @@ const TITLE_BY_TYPE: Record<BonusType, string> = {
   wheel_beer: "",
   wheel_tincture: "",
   wheel_snack: "",
+  wheel_cocktail: "",
+  wheel_d50_cocktail: "",
+  wheel_d50_tincture: "",
+  wheel_jackpot: "",
 };
 
 /** id продукта в меню для перехода к позиции */
@@ -123,6 +135,10 @@ const DEFAULT_PRODUCT_ID: Record<BonusType, string> = {
   wheel_beer: "",
   wheel_tincture: "",
   wheel_snack: "",
+  wheel_cocktail: "",
+  wheel_d50_cocktail: "",
+  wheel_d50_tincture: "",
+  wheel_jackpot: "",
 };
 
 /** В какой раздел открывать (всё в «Бар») */
@@ -147,6 +163,10 @@ export const BONUS_PERIOD: Record<BonusType, "bar"> = {
   wheel_beer: "bar",
   wheel_tincture: "bar",
   wheel_snack: "bar",
+  wheel_cocktail: "bar",
+  wheel_d50_cocktail: "bar",
+  wheel_d50_tincture: "bar",
+  wheel_jackpot: "bar",
 };
 
 const DESCRIPTION_BY_TYPE: Record<BonusType, string> = {
@@ -170,6 +190,10 @@ const DESCRIPTION_BY_TYPE: Record<BonusType, string> = {
   wheel_beer: "",
   wheel_tincture: "",
   wheel_snack: "",
+  wheel_cocktail: "",
+  wheel_d50_cocktail: "",
+  wheel_d50_tincture: "",
+  wheel_jackpot: "",
 };
 
 /** Типы бонуса колеса с плашкой по вкладке бара (скидки «Все» + подарки по разделам). */
@@ -180,6 +204,10 @@ export const WHEEL_NAV_BANNER_TYPES: readonly BonusType[] = [
   "wheel_beer",
   "wheel_tincture",
   "wheel_snack",
+  "wheel_cocktail",
+  "wheel_d50_cocktail",
+  "wheel_d50_tincture",
+  "wheel_jackpot",
 ];
 
 export function isWheelNavBannerType(type: BonusType): boolean {
@@ -204,6 +232,10 @@ export function isCategoryBonus(type: BonusType): boolean {
     "wheel_beer",
     "wheel_tincture",
     "wheel_snack",
+    "wheel_cocktail",
+    "wheel_d50_cocktail",
+    "wheel_d50_tincture",
+    "wheel_jackpot",
   ].includes(type);
 }
 

@@ -2,40 +2,40 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { WheelOfFortune } from "@/components/WheelOfFortune";
-import { WheelResultView } from "@/components/WheelResultView";
-import { useBonusScreen } from "@/components/BonusScreenContext";
+import { PosterTestLuckyWheel } from "@/components/poster-test/PosterTestLuckyWheel";
 import {
-  getWheelSegments,
-  formatWheelCooldownRemaining,
-  type SpinOutcome,
-} from "@/lib/wheel";
-import type { Bonus } from "@/services/bonusService";
-import { syncPosterTestActiveBonus } from "@/lib/posterTestWheelClientReset";
+  PosterTestLuckyWheelResult,
+  type PosterTestWinTicket,
+} from "@/components/poster-test/PosterTestLuckyWheelResult";
+import { MenuChooserLanguageFlags } from "@/components/MenuChooserLanguageFlags";
+import { formatWheelCooldownRemaining } from "@/lib/wheel";
 import { useTranslation } from "@/lib/useTranslation";
 import { PosterTestWheelTestResetButton } from "@/components/poster-test/PosterTestWheelTestResetButton";
+import { usePosterTestAuth } from "@/components/poster-test/PosterTestAuthProvider";
 
 type View = "wheel" | "result";
 
-type WheelStatusResponse = {
+type Outcome = {
+  segmentIndex: number;
+  segmentId: string;
+  prizeKind: string | null;
+  isLoss: boolean;
+  win: PosterTestWinTicket | null;
+};
+
+type StatusResponse = {
   success: boolean;
   canSpin?: boolean;
   msUntilNextSpin?: number;
-  activeBonus?: Bonus | null;
-};
-
-type WheelSpinResponse = {
-  success: boolean;
-  outcome?: SpinOutcome;
-  bonus?: Bonus | null;
-  msUntilNextSpin?: number;
-  error?: string;
+  promotionOpen?: boolean;
+  lastResult?: Outcome | null;
+  activeBonus?: PosterTestWinTicket | null;
+  latestWinStatus?: string | null;
 };
 
 type Props = {
   isOpen: boolean;
   onClose: () => void;
-  activeBonusStorageKey?: string;
   onStatusChange?: () => void;
   testMode?: boolean;
   onTestReset?: () => void | Promise<void>;
@@ -44,62 +44,57 @@ type Props = {
 export function PosterTestLuckyWheelPopup({
   isOpen,
   onClose,
-  activeBonusStorageKey,
   onStatusChange,
   testMode = false,
   onTestReset,
 }: Props) {
   const { t } = useTranslation();
-  const { openBonusScreen } = useBonusScreen();
+  const { user } = usePosterTestAuth();
   const [view, setView] = useState<View>("wheel");
-  const [resultOutcome, setResultOutcome] = useState<SpinOutcome | null>(null);
-  const [wonBonus, setWonBonus] = useState<Bonus | null>(null);
-  const [spinSession, setSpinSession] = useState<{ id: number; outcome: SpinOutcome } | null>(null);
+  const [outcome, setOutcome] = useState<Outcome | null>(null);
+  const [spinSession, setSpinSession] = useState<{ id: number; segmentIndex: number } | null>(null);
   const [spinActive, setSpinActive] = useState(false);
   const [isSpinning, setIsSpinning] = useState(false);
   const [allowedToSpin, setAllowedToSpin] = useState(false);
   const [msUntilNext, setMsUntilNext] = useState(0);
+  const [promotionOpen, setPromotionOpen] = useState(true);
+  const [latestWinStatus, setLatestWinStatus] = useState<string | null>(null);
+  const [activeWin, setActiveWin] = useState<PosterTestWinTicket | null>(null);
+  const [lastResult, setLastResult] = useState<Outcome | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [resetting, setResetting] = useState(false);
   const sessionIdRef = useRef(0);
-
-  const segments = getWheelSegments(true);
-
-  const syncLocalBonus = useCallback(
-    (bonus: Bonus | null) => {
-      syncPosterTestActiveBonus(bonus, activeBonusStorageKey);
-    },
-    [activeBonusStorageKey],
-  );
 
   const refreshStatus = useCallback(async () => {
     setLoadingStatus(true);
     try {
       const response = await fetch("/api/poster-test/wheel", { cache: "no-store" });
-      const data = (await response.json()) as WheelStatusResponse;
+      const data = (await response.json()) as StatusResponse;
       if (data.success) {
         setAllowedToSpin(Boolean(data.canSpin));
         setMsUntilNext(data.msUntilNextSpin ?? 0);
-        syncLocalBonus(data.activeBonus ?? null);
+        setPromotionOpen(data.promotionOpen !== false);
+        setLatestWinStatus(data.latestWinStatus ?? data.activeBonus?.status ?? null);
+        setActiveWin(data.activeBonus ?? null);
+        setLastResult(data.lastResult ?? null);
+        if (!data.canSpin && data.lastResult && !spinActive) {
+          setOutcome(data.lastResult);
+        }
       }
     } finally {
       setLoadingStatus(false);
     }
-  }, [syncLocalBonus]);
+  }, [spinActive]);
 
   useEffect(() => {
     if (!isOpen) return;
     void refreshStatus();
-    const timer = setInterval(() => {
-      setMsUntilNext((current) => Math.max(0, current - 1000));
-    }, 1000);
+    const timer = setInterval(() => setMsUntilNext((current) => Math.max(0, current - 1000)), 1000);
     return () => clearInterval(timer);
   }, [isOpen, refreshStatus]);
 
   const handleClose = useCallback(() => {
     setView("wheel");
-    setResultOutcome(null);
-    setWonBonus(null);
     setSpinSession(null);
     setSpinActive(false);
     setIsSpinning(false);
@@ -107,26 +102,30 @@ export function PosterTestLuckyWheelPopup({
     onStatusChange?.();
   }, [onClose, onStatusChange]);
 
-  const handleSpinComplete = useCallback(
-    (outcome: SpinOutcome) => {
-      setResultOutcome(outcome);
-      setIsSpinning(false);
-      setSpinActive(false);
-      setSpinSession(null);
-      setView("result");
-      onStatusChange?.();
-    },
-    [onStatusChange],
-  );
+  const handleSpinComplete = useCallback(() => {
+    setIsSpinning(false);
+    setSpinActive(false);
+    setSpinSession(null);
+    setView("result");
+    onStatusChange?.();
+  }, [onStatusChange]);
 
   const handleStartSpin = useCallback(async () => {
     if (isSpinning || !allowedToSpin) return;
     setIsSpinning(true);
-
+    const requestId = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
     try {
-      const response = await fetch("/api/poster-test/wheel", { method: "POST" });
-      const data = (await response.json()) as WheelSpinResponse;
-
+      const response = await fetch("/api/poster-test/wheel", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ requestId }),
+      });
+      const data = (await response.json()) as {
+        success?: boolean;
+        outcome?: Outcome;
+        msUntilNextSpin?: number;
+        error?: string;
+      };
       if (!data.success || !data.outcome) {
         setIsSpinning(false);
         if (data.error === "COOLDOWN") {
@@ -135,20 +134,16 @@ export function PosterTestLuckyWheelPopup({
         }
         return;
       }
-
-      const bonus = data.bonus ?? null;
-      setWonBonus(bonus);
-      syncLocalBonus(bonus);
+      setOutcome(data.outcome);
       setAllowedToSpin(false);
       setMsUntilNext(data.msUntilNextSpin ?? 0);
-
       sessionIdRef.current += 1;
-      setSpinSession({ id: sessionIdRef.current, outcome: data.outcome });
+      setSpinSession({ id: sessionIdRef.current, segmentIndex: data.outcome.segmentIndex });
       setSpinActive(true);
     } catch {
       setIsSpinning(false);
     }
-  }, [allowedToSpin, isSpinning, syncLocalBonus]);
+  }, [allowedToSpin, isSpinning]);
 
   const handleTestReset = useCallback(async () => {
     if (!testMode || resetting) return;
@@ -156,21 +151,18 @@ export function PosterTestLuckyWheelPopup({
     try {
       await onTestReset?.();
       setView("wheel");
-      setResultOutcome(null);
-      setWonBonus(null);
-      setSpinSession(null);
-      setSpinActive(false);
-      setIsSpinning(false);
+      setOutcome(null);
       setAllowedToSpin(true);
       setMsUntilNext(0);
       await refreshStatus();
-      onStatusChange?.();
     } finally {
       setResetting(false);
     }
-  }, [onStatusChange, onTestReset, refreshStatus, resetting, testMode]);
+  }, [onTestReset, refreshStatus, resetting, testMode]);
 
   if (!isOpen) return null;
+
+  const showActiveTicket = Boolean(activeWin && activeWin.status === "active" && view !== "result" && !isSpinning);
 
   return (
     <AnimatePresence>
@@ -179,104 +171,81 @@ export function PosterTestLuckyWheelPopup({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[1200] flex flex-col bg-[#0a0a0a]"
-        onClick={(e) => e.target === e.currentTarget && handleClose()}
+        className="fixed inset-0 z-[1200] flex flex-col bg-black"
       >
         <div
-          className="relative z-[1210] flex shrink-0 items-center border-b border-white/5 bg-[#0a0a0a]/98 px-4 py-3"
+          className="relative z-[1210] flex shrink-0 items-center justify-between border-b border-white/5 bg-black px-4 py-3"
           style={{ paddingTop: "max(0.85rem, calc(env(safe-area-inset-top) + 6px))" }}
         >
           <button
             type="button"
             onClick={handleClose}
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-amber-500/50 bg-white/10 text-amber-400"
+            className="flex h-11 w-11 items-center justify-center rounded-full border border-amber-500/40 text-amber-200"
             aria-label={t("back")}
           >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
-              <path d="M19 12H5M12 19l-7-7 7-7" />
-            </svg>
+            ←
           </button>
-          {testMode ? (
-            <div className="ml-auto flex items-center gap-3">
-              <span className="text-[10px] font-semibold uppercase tracking-[0.14em] text-amber-400/70">
-                {t("poster_test_wheel_test_mode")}
-              </span>
-              <PosterTestWheelTestResetButton
-                onReset={handleTestReset}
-                disabled={resetting || isSpinning}
-              />
-            </div>
-          ) : null}
+          <MenuChooserLanguageFlags />
         </div>
-        <div className="flex min-h-0 flex-1 flex-col items-center justify-center p-4">
-          {view === "result" && resultOutcome ? (
-            <motion.div
-              key="result"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="w-full max-w-sm rounded-2xl bg-white/5"
-            >
-              <WheelResultView
-                outcome={resultOutcome}
-                bonus={wonBonus}
-                onClose={handleClose}
-                onAction={(action) => {
-                  if (action === "menu") handleClose();
-                }}
-                onShowToBartender={openBonusScreen}
-              />
-            </motion.div>
+        <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto p-4">
+          {!user ? (
+            <p className="text-center text-sm text-white/70">{t("lucky_wheel_login_required")}</p>
+          ) : view === "result" && outcome ? (
+            <PosterTestLuckyWheelResult
+              isLoss={outcome.isLoss}
+              segmentId={outcome.segmentId}
+              win={outcome.win}
+              msUntilNext={msUntilNext}
+              onClose={handleClose}
+            />
+          ) : showActiveTicket && activeWin ? (
+            <PosterTestLuckyWheelResult
+              isLoss={false}
+              win={activeWin}
+              msUntilNext={msUntilNext}
+              onClose={handleClose}
+            />
+          ) : (latestWinStatus === "redeemed" || latestWinStatus === "expired") && !allowedToSpin ? (
+            <PosterTestLuckyWheelResult
+              isLoss={Boolean(lastResult?.isLoss) && !lastResult?.win}
+              segmentId={lastResult?.segmentId}
+              win={lastResult?.win ?? activeWin}
+              msUntilNext={msUntilNext}
+              onClose={handleClose}
+            />
           ) : (
-            <motion.div
-              key="wheel"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="flex flex-col items-center"
-              onClick={(e) => e.stopPropagation()}
-            >
+            <div className="flex flex-col items-center">
               <div className="mb-4 max-w-[min(92vw,24rem)] text-center">
-                <h2 className="text-lg font-semibold tracking-wide text-white/95">
-                  {t("wheel_popup_title")}
-                </h2>
-                <p className="mt-1.5 text-xs text-white/50">{t("wheel_popup_cooldown_rule")}</p>
-                <p className="mt-2 text-sm font-medium uppercase tracking-[0.12em] text-amber-400/95">
-                  {t("wheel_popup_tap_to_spin")}
-                </p>
+                <h2 className="text-lg font-semibold tracking-wide text-white">{t("wheel_popup_title")}</h2>
+                <p className="mt-1.5 text-xs text-white/55">{t("wheel_popup_cooldown_rule")}</p>
+                <p className="mt-2 text-xs leading-relaxed text-white/45">{t("lucky_wheel_limits_notice")}</p>
               </div>
-              <WheelOfFortune
-                segments={segments}
+              <PosterTestLuckyWheel
                 spinSession={spinSession}
                 spinActive={spinActive}
                 onSpinComplete={handleSpinComplete}
                 onSpinClick={() => void handleStartSpin()}
-                allowedToSpin={allowedToSpin && !loadingStatus}
+                allowedToSpin={allowedToSpin && !loadingStatus && promotionOpen}
                 isSpinning={isSpinning}
               />
+              {!promotionOpen ? (
+                <p className="mt-4 text-center text-sm text-white/60">{t("lucky_wheel_inactive")}</p>
+              ) : null}
               {!isSpinning && !allowedToSpin && msUntilNext > 0 ? (
-                <div className="mt-5 w-full max-w-sm text-center">
-                  <p className="text-[11px] font-medium uppercase tracking-[0.14em] text-white/45">
-                    {t("wheel_popup_next_spin")}
-                  </p>
-                  <p
-                    className="mt-1.5 font-mono text-2xl font-semibold tabular-nums text-amber-300/95"
-                    aria-live="polite"
-                  >
+                <div className="mt-5 text-center">
+                  <p className="text-[11px] uppercase tracking-[0.14em] text-white/45">{t("wheel_popup_next_spin")}</p>
+                  <p className="mt-1.5 font-mono text-2xl font-semibold text-amber-200">
                     {formatWheelCooldownRemaining(msUntilNext)}
                   </p>
-                  {testMode ? (
-                    <div className="mt-4">
-                      <PosterTestWheelTestResetButton
-                        onReset={handleTestReset}
-                        disabled={resetting}
-                      />
-                    </div>
-                  ) : null}
                 </div>
               ) : null}
-              {isSpinning ? (
-                <p className="mt-4 text-center text-xs text-white/50">{t("wheel_popup_selecting")}</p>
+              {isSpinning ? <p className="mt-4 text-xs text-white/50">{t("wheel_popup_selecting")}</p> : null}
+              {testMode ? (
+                <div className="mt-4">
+                  <PosterTestWheelTestResetButton onReset={handleTestReset} disabled={resetting || isSpinning} />
+                </div>
               ) : null}
-            </motion.div>
+            </div>
           )}
         </div>
       </motion.div>
