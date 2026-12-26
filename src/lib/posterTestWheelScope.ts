@@ -19,8 +19,6 @@ export function getPosterTestWheelScope(userId: string): PosterTestWheelScope {
   };
 }
 
-export function posterTestUserCanSpinWheel(user: {
-  email: string | null;
-} | null): boolean {
-  return Boolean(user?.email?.trim());
+export function posterTestUserCanSpinWheel(user: { id?: string } | null): boolean {
+  return Boolean(user);
 }

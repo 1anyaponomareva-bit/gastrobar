@@ -22,9 +22,9 @@ export function PosterTestProfileButton({
   className?: string;
   tone?: "dark" | "light";
 }) {
-  const { user } = usePosterTestAuth();
+  const { user, loading } = usePosterTestAuth();
   const { t } = useTranslation();
-  const href = user ? POSTER_TEST_ACCOUNT_PATH : POSTER_TEST_LOGIN_PATH;
+  const href = user || loading ? POSTER_TEST_ACCOUNT_PATH : POSTER_TEST_LOGIN_PATH;
   const label = user
     ? t("poster_test_profile_bonuses").replace("{name}", user.name)
     : t("poster_test_profile_login");

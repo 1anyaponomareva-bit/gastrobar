@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 import { PosterTestBottomNav } from "@/components/poster-test/PosterTestBottomNav";
 import { PosterTestLoginScreen } from "@/components/poster-test/PosterTestLoginScreen";
-import { POSTER_TEST_ACCOUNT_PATH } from "@/lib/posterTestRoutes";
+import { getPosterTestSessionUserId } from "@/lib/poster-test-auth/session";
+import { getPosterTestUserById } from "@/lib/poster-test-auth/userService";
+import { POSTER_TEST_ACCOUNT_PATH, POSTER_TEST_LOGIN_PATH } from "@/lib/posterTestRoutes";
 
 export const metadata: Metadata = {
   title: "Вход — Poster test",
@@ -43,6 +46,14 @@ export default async function PosterTestLoginPage({
     params.returnTo && params.returnTo.startsWith("/poster-test")
       ? params.returnTo
       : POSTER_TEST_ACCOUNT_PATH;
+
+  const userId = await getPosterTestSessionUserId();
+  if (userId) {
+    const user = await getPosterTestUserById(userId);
+    if (user) {
+      redirect(returnTo.startsWith(POSTER_TEST_LOGIN_PATH) ? POSTER_TEST_ACCOUNT_PATH : returnTo);
+    }
+  }
 
   return (
     <>

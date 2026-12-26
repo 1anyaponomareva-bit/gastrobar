@@ -29,7 +29,7 @@ const NAV_TABS: NavTab[] = [
 
 export function PosterTestBottomNav() {
   const { t } = useTranslation();
-  const { user } = usePosterTestAuth();
+  const { user, loading } = usePosterTestAuth();
   const { cartCount, checkoutOpen, openCart } = usePosterTestCart();
   const pathname = usePathname();
   const router = useRouter();
@@ -45,7 +45,7 @@ export function PosterTestBottomNav() {
   };
 
   const goBonuses = () => {
-    router.push(user ? POSTER_TEST_ACCOUNT_PATH : POSTER_TEST_LOGIN_PATH);
+    router.push(user || loading ? POSTER_TEST_ACCOUNT_PATH : POSTER_TEST_LOGIN_PATH);
   };
 
   const tabLabel = (tab: NavTab) => t(tab.tkey);

@@ -53,7 +53,10 @@ export function PosterTestAuthProvider({ children }: { children: ReactNode }) {
 
   const refreshSession = useCallback(async () => {
     try {
-      const response = await fetch("/api/poster-test/auth/session", { cache: "no-store" });
+      const response = await fetch("/api/poster-test/auth/session", {
+        cache: "no-store",
+        credentials: "same-origin",
+      });
       const data = (await response.json()) as {
         success?: boolean;
         user?: SerializedPosterTestUser | null;

@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { GoogleSignInButton } from "@/components/poster-test/GoogleSignInButton";
+import { usePosterTestAuth } from "@/components/poster-test/PosterTestAuthProvider";
 import { getAssetUrl } from "@/lib/appVersion";
 import { CONFIG } from "@/lib/config";
 import { GASTROBAR_LOGO_WIDTH_PX } from "@/lib/appShellLayout";
@@ -44,6 +45,7 @@ export function PosterTestLoginScreen({
 }: PosterTestLoginScreenProps) {
   const { t } = useTranslation();
   const router = useRouter();
+  const { refreshSession } = usePosterTestAuth();
   const [googleLoading, setGoogleLoading] = useState(false);
   const [mode, setMode] = useState<LoginMode>("signin");
   const [phone, setPhone] = useState("");
@@ -68,6 +70,7 @@ export function PosterTestLoginScreen({
         mode === "register" ? "/api/poster-test/auth/phone/register" : "/api/poster-test/auth/phone/login",
         {
           method: "POST",
+          credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ phone, pin }),
         },
@@ -75,6 +78,11 @@ export function PosterTestLoginScreen({
       const data = (await response.json()) as { success?: boolean; error?: string };
       if (!response.ok || !data.success) {
         setPhoneError(t(phoneErrorKey(data.error)));
+        return;
+      }
+      const sessionUser = await refreshSession();
+      if (!sessionUser) {
+        setPhoneError(t("poster_test_phone_failed"));
         return;
       }
       router.push(returnTo);
