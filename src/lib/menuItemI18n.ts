@@ -1,5 +1,6 @@
 import type { MenuItem } from "@/data/menu";
 import type { AppLang } from "./i18n";
+import { posterTestBarDisplayName } from "./poster/posterTestBarI18n";
 
 /**
  * Подписи к позициям для en/vn (в menu.ts — RU как база).
@@ -223,6 +224,8 @@ const TITLES_RU: Partial<Record<string, string>> = {
 };
 
 export function menuItemDisplayName(item: MenuItem, lang: AppLang): string {
+  const posterTestName = posterTestBarDisplayName(item, lang);
+  if (posterTestName) return posterTestName;
   if (lang === "ru") return TITLES_RU[item.id] ?? item.name;
   if (lang === "en") return TITLES_EN[item.id] ?? item.name;
   if (lang === "vn") return TITLES_VN[item.id] ?? TITLES_EN[item.id] ?? item.name;

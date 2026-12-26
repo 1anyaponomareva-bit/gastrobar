@@ -232,6 +232,12 @@ export const POSTER_TEST_INFUSION_PRICE_IDS = new Set([
   "pineapple-vanilla",
 ]);
 
+/** Короткие имена настоек только для /poster-test. Публичное /bar оставляет полные названия. */
+export const POSTER_TEST_INFUSION_NAMES: Record<string, string> = {
+  "raspberry-rose": "Малина",
+  "strawberry-cream": "Клубника",
+};
+
 const POSTER_TEST_PRICE_OVERRIDE_IDS = new Set([
   ...POSTER_TEST_COCKTAILS.map((item) => item.id),
   ...POSTER_TEST_BEERS.map((item) => item.id),
@@ -255,10 +261,12 @@ const POSTER_TEST_BEER_IMAGES: Record<string, Pick<MenuItem, "image" | "imageLis
 function withPosterPrice(item: MenuItem): MenuItem {
   const beerImages = POSTER_TEST_BEER_IMAGES[item.id];
   const withBeerImages = beerImages ? { ...item, ...beerImages } : item;
-  if (POSTER_TEST_INFUSION_PRICE_IDS.has(withBeerImages.id)) {
-    return { ...withBeerImages, price: "60000" };
+  const posterName = POSTER_TEST_INFUSION_NAMES[withBeerImages.id];
+  const named = posterName ? { ...withBeerImages, name: posterName } : withBeerImages;
+  if (POSTER_TEST_INFUSION_PRICE_IDS.has(named.id)) {
+    return { ...named, price: "60000" };
   }
-  return withBeerImages;
+  return named;
 }
 
 /** All: cocktails, beer, infusions, wine, spirits, soft drinks. */
