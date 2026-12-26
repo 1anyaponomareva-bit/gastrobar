@@ -7,13 +7,14 @@ export type PosterTestOrderStatus =
 
 export type PosterTestUserRole = "guest" | "staff" | "admin";
 
-export type PosterTestAuthProvider = "google" | "telegram";
+export type PosterTestAuthProvider = "google" | "telegram" | "phone";
 
 export type PosterTestUser = {
   id: string;
   name: string;
   avatar: string | null;
   email: string | null;
+  phone: string | null;
   telegramId: number | null;
   provider: PosterTestAuthProvider;
   role: PosterTestUserRole;

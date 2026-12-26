@@ -79,6 +79,10 @@ export function PosterTestMerchantApp() {
   const [updatingId, setUpdatingId] = useState<string | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [forbidden, setForbidden] = useState(false);
+  const [resetPhone, setResetPhone] = useState("");
+  const [resetPin, setResetPin] = useState("");
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetMessage, setResetMessage] = useState<string | null>(null);
   const knownPendingRef = useRef<Set<string> | null>(null);
 
   useEffect(() => {
@@ -411,6 +415,67 @@ export function PosterTestMerchantApp() {
             })}
           </ul>
         )}
+
+        <section className="mt-8 rounded-[20px] border border-white/10 bg-white/[0.04] p-4">
+          <h2 className="text-sm font-semibold text-white">{t("poster_test_staff_reset_pin_title")}</h2>
+          <p className="mt-2 text-xs leading-relaxed text-white/50">{t("poster_test_staff_reset_pin_hint")}</p>
+          <form
+            className="mt-4 grid gap-3"
+            onSubmit={(event) => {
+              event.preventDefault();
+              setResetBusy(true);
+              setResetMessage(null);
+              void fetch("/api/poster-test/merchant/reset-pin", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ phone: resetPhone, pin: resetPin }),
+              })
+                .then(async (response) => {
+                  const data = (await response.json()) as { success?: boolean; error?: string };
+                  if (!response.ok || !data.success) {
+                    setResetMessage(
+                      data.error === "phone_not_found"
+                        ? t("poster_test_phone_not_found")
+                        : data.error === "invalid_phone"
+                          ? t("poster_test_phone_invalid")
+                          : data.error === "invalid_pin"
+                            ? t("poster_test_pin_invalid")
+                            : t("poster_test_staff_reset_pin_failed"),
+                    );
+                    return;
+                  }
+                  setResetMessage(t("poster_test_staff_reset_pin_done"));
+                  setResetPin("");
+                })
+                .catch(() => setResetMessage(t("poster_test_staff_reset_pin_failed")))
+                .finally(() => setResetBusy(false));
+            }}
+          >
+            <input
+              type="tel"
+              value={resetPhone}
+              onChange={(event) => setResetPhone(event.target.value)}
+              className="rounded-2xl border border-white/12 bg-black/30 px-4 py-3 text-sm text-white outline-none"
+              placeholder={t("poster_test_phone_placeholder")}
+              required
+            />
+            <input
+              type="password"
+              inputMode="numeric"
+              value={resetPin}
+              onChange={(event) => setResetPin(event.target.value.replace(/\D/g, "").slice(0, 6))}
+              className="rounded-2xl border border-white/12 bg-black/30 px-4 py-3 text-sm tracking-[0.3em] text-white outline-none"
+              placeholder={t("poster_test_staff_reset_pin_new")}
+              minLength={4}
+              maxLength={6}
+              required
+            />
+            {resetMessage ? <p className="text-sm text-amber-100">{resetMessage}</p> : null}
+            <button type="submit" disabled={resetBusy} className="poster-test-merchant__primary-btn">
+              {resetBusy ? t("poster_test_phone_working") : t("poster_test_staff_reset_pin_action")}
+            </button>
+          </form>
+        </section>
       </main>
     </div>
   );

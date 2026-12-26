@@ -24,6 +24,10 @@ function formatLoginError(error: string): string {
       return "На сервере не настроен POSTER_TEST_AUTH_SECRET (минимум 32 символа).";
     case "user_create_failed":
       return "Не удалось сохранить пользователя в базе. Попробуйте снова или обратитесь к администратору.";
+    case "google_email_taken":
+      return "Этот Google-аккаунт уже привязан к другому пользователю.";
+    case "google_already_linked":
+      return "Этот аккаунт уже привязан к другому Google email.";
     default:
       return `Не удалось войти (${error.replaceAll("_", " ")}). Попробуйте снова.`;
   }

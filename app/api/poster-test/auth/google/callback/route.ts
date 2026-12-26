@@ -2,10 +2,11 @@ import { NextResponse } from "next/server";
 import { exchangeGoogleCode } from "@/lib/poster-test-auth/oauth";
 import {
   createPosterTestSessionToken,
+  getPosterTestSessionUserId,
   parseOAuthState,
   sessionCookieOptions,
 } from "@/lib/poster-test-auth/session";
-import { upsertGoogleUser } from "@/lib/poster-test-auth/userService";
+import { linkGoogleAccountToUser, upsertGoogleUser } from "@/lib/poster-test-auth/userService";
 import { isPosterTestDbConfigured } from "@/lib/poster-test-auth/db";
 import { POSTER_TEST_ACCOUNT_PATH } from "@/lib/posterTestRoutes";
 
@@ -48,16 +49,21 @@ export async function GET(request: Request) {
     return loginRedirect(url.origin, "google_failed", returnTo);
   }
 
-  const upsert = await upsertGoogleUser(profile);
+  const sessionUserId = await getPosterTestSessionUserId();
+  const upsert = sessionUserId
+    ? await linkGoogleAccountToUser(sessionUserId, profile)
+    : await upsertGoogleUser(profile);
   if (!upsert.ok) {
     const errorCode =
       upsert.code === "db_schema_missing"
         ? "db_schema_missing"
         : upsert.code === "db_not_configured"
           ? "db_not_configured"
-          : /fetch failed|ENOTFOUND|connection/i.test(upsert.message)
-            ? "db_connection_failed"
-            : "user_create_failed";
+          : upsert.code === "google_email_taken" || upsert.code === "google_already_linked"
+            ? upsert.code
+            : /fetch failed|ENOTFOUND|connection/i.test(upsert.message)
+              ? "db_connection_failed"
+              : "user_create_failed";
     console.error("[poster-test-auth] Google callback upsert failed:", upsert.code, upsert.message);
     return loginRedirect(url.origin, errorCode, returnTo);
   }

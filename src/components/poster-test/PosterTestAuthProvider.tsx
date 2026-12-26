@@ -18,8 +18,9 @@ type SerializedPosterTestUser = {
   name: string;
   avatar: string | null;
   email: string | null;
+  phone: string | null;
   telegramId: number | null;
-  provider: "google" | "telegram";
+  provider: "google" | "telegram" | "phone";
   role: "guest" | "staff" | "admin";
   bonusPoints: number;
   qrSlug: string;

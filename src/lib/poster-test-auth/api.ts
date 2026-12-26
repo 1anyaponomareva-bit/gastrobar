@@ -126,6 +126,7 @@ export function serializePosterTestUser(user: PosterTestUser) {
     name: user.name,
     avatar: user.avatar,
     email: user.email,
+    phone: user.phone,
     telegramId: user.telegramId,
     provider: user.provider,
     role: user.role,
