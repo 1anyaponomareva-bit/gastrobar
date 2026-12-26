@@ -148,7 +148,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "grilled-chicken-pita",
-    name: "Grilled Chicken",
+    name: "Грильд чикен пита",
     description: "С курицей.",
     price: 130000,
     category: "pitas",
@@ -156,7 +156,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "grilled-pork-pita",
-    name: "Grilled Pork",
+    name: "Грильд порк пита",
     description: "Со свининой.",
     price: 120000,
     category: "pitas",
@@ -164,7 +164,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "beef-burger-pita",
-    name: "Beef Burger",
+    name: "Биф бургер пита",
     description: "С котлетой.",
     price: 160000,
     category: "pitas",

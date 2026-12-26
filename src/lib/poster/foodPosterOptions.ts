@@ -85,7 +85,7 @@ export function enrichFoodPosterOptions(
     const options = [
       optionFromModifier(
         "no-onion",
-        "Без лука",
+        "Лук на выбор",
         basePrice,
         findModification(group, /no onion/i),
         0,

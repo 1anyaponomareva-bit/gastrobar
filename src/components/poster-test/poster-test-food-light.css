@@ -225,9 +225,21 @@
   min-height: 0;
   max-height: none;
   object-fit: contain;
-  object-position: center bottom;
+  object-position: left bottom;
   transform: scale(1.12);
-  transform-origin: center bottom;
+  transform-origin: left bottom;
+}
+
+/* Combo photos: keep every edge visible, no zoom crop. */
+.poster-test-shell:has(.poster-test-food-light) .menu-card--combo .menu-card__media {
+  overflow: hidden;
+}
+
+.poster-test-shell:has(.poster-test-food-light) .menu-card--combo .menu-card__media > img,
+.poster-test-food-light .menu-card--combo .menu-card__media > img {
+  object-fit: contain;
+  object-position: center center;
+  transform: none;
 }
 
 /* Cut-out product photos — transparent PNG on white board */

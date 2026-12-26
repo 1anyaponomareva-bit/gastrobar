@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
-import type { PosterFoodMenuItem } from "@/lib/poster/mapProducts";
+import type { HotDogSausageOption, PosterFoodMenuItem } from "@/lib/poster/mapProducts";
 import { usePosterTestCart } from "@/components/poster-test/PosterTestCartProvider";
 import { getAssetUrl } from "@/lib/appVersion";
 import {
@@ -94,6 +94,22 @@ function formatListPrice(item: PosterFoodMenuItem): string {
   return formatItemPrice(item);
 }
 
+const DELTA_OPTION_IDS = new Set([
+  "no-onion",
+  "crispy-onion",
+  "onion-spread",
+  "no-pita",
+  "pita",
+]);
+
+function formatPickerOptionPrice(option: HotDogSausageOption): string {
+  if (DELTA_OPTION_IDS.has(option.id)) {
+    const addon = option.addon ?? 0;
+    return addon > 0 ? `+${formatVnd(addon)}đ` : "0đ";
+  }
+  return `${formatVnd(option.price)} VND`;
+}
+
 function needsDetailBuilder(item: PosterFoodMenuItem): boolean {
   return isBuildYourOwnHotDog(item.id) || getHotDogSausageOptions(item).length > 0;
 }
@@ -108,7 +124,7 @@ function HotDogSausageListNote({ item }: { item: PosterFoodMenuItem }) {
       <span className="menu-card__sausage-label">{t(pickerLabelKey(item))}</span>
       <span className="menu-card__sausage-options">
         {options.map((option) => {
-          const meta = [option.grammage, `${formatVnd(option.price)} VND`].filter(Boolean).join(" · ");
+          const meta = [option.grammage, formatPickerOptionPrice(option)].filter(Boolean).join(" · ");
           const label = foodSausageOptionLabel(option, lang);
           return (
             <span key={option.id} className="menu-card__sausage-chip">
@@ -246,7 +262,7 @@ function HotDogDetailPanel({
           <p className="detail-sausage-picker__title">{t(pickerTitleKey(item))}</p>
           <div className="detail-sausage-picker__options">
             {options.map((option) => {
-              const meta = [option.grammage, `${formatVnd(option.price)} VND`]
+              const meta = [option.grammage, formatPickerOptionPrice(option)]
                 .filter(Boolean)
                 .join(" · ");
               const active = option.id === (selected?.id ?? "");
@@ -451,7 +467,7 @@ export function PosterTestFoodMenu() {
                     key={item.id}
                     className={`menu-card${item.badge === "hit" ? " menu-card--has-hit" : ""}${
                       isHotDogPicker ? " menu-card--hot-dog" : ""
-                    }`}
+                    }${item.category === "combos" ? " menu-card--combo" : ""}`}
                     role="listitem button"
                     tabIndex={0}
                     style={{ animationDelay: `${index * 0.03}s` }}
