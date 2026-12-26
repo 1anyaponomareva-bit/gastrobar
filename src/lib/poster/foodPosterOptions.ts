@@ -9,6 +9,9 @@ const HOT_DOG_IDS = new Set([
   "cheese-bacon-dog",
   "jalapeno-cheese-dog",
   "cheese-steak-dog",
+  "danish-hot-dog-combo",
+  "cheese-bacon-dog-combo",
+  "cheese-steak-combo",
 ]);
 
 const MEAT_BOX_IDS = new Set([

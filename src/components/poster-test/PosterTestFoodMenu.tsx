@@ -29,23 +29,16 @@ import { BuildYourOwnHotDogBuilder } from "@/components/poster-test/BuildYourOwn
 import { PosterTestFoodHeader } from "@/components/poster-test/PosterTestFoodHeader";
 
 const CATEGORY_ORDER = [
+  "combos",
   "appetizers",
   "hot-dogs",
   "pitas",
   "meat-boxes",
   "burgers",
+  "sauces",
 ] as const;
 
-const CUTOUT_MENU_IMAGE_IDS = new Set([
-  "cheese-bacon-dog",
-  "cheese-steak-dog",
-  "grilled-pork-pita",
-  "grilled-chicken-pita",
-  "grilled-chicken-box",
-  "grilled-pork-box",
-  "pork-sausage-box",
-  "signature-burger",
-]);
+const CUTOUT_MENU_IMAGE_IDS = new Set<string>();
 
 function formatItemPrice(item: PosterFoodMenuItem): string {
   if (item.priceMin != null && item.priceMax != null) {

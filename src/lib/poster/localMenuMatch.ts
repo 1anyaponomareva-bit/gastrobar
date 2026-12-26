@@ -191,6 +191,17 @@ const FOOD_POSTER_ALIASES: Array<[string, string]> = [
   ["BEEF BURGER", "beef-burger"],
   ["CHEESEBURGER", "cheeseburger"],
   ["SIGNATURE BURGER", "signature-burger"],
+  ["DANISH HOT DOG COMBO", "danish-hot-dog-combo"],
+  ["CHEESE&BACON HOT DOG COMBO", "cheese-bacon-dog-combo"],
+  ["CHEESE & BACON HOT DOG COMBO", "cheese-bacon-dog-combo"],
+  ["CHEESE BACON HOT DOG COMBO", "cheese-bacon-dog-combo"],
+  ["CHEESE STEAK COMBO", "cheese-steak-combo"],
+  ["CHICKEN PITA COMBO", "pita-combo"],
+  ["PORK PITA COMBO", "pita-combo"],
+  ["PITA COMBO", "pita-combo"],
+  ["BURGER COMBO", "burger-combo"],
+  ["CHEESEBURGER COMBO", "cheeseburger-combo"],
+  ["CHEESE BURGER COMBO", "cheeseburger-combo"],
 ];
 
 const FOOD_ALIAS_TO_LOCAL_ID = new Map<string, string>();
@@ -252,8 +263,8 @@ export function matchLocalBarItem(posterName: string): MenuItem | null {
 
 function isHiddenFoodPosterProduct(posterName: string, categoryName: string): boolean {
   const category = categoryName.trim().toUpperCase();
-  if (category === "BREAKFAST" || category === "COMBO MEAL") return true;
-  return /breakfast|combo/i.test(posterName);
+  if (category === "BREAKFAST") return true;
+  return /breakfast/i.test(posterName);
 }
 
 export function matchLocalFoodItem(

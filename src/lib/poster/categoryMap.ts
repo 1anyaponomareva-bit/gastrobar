@@ -9,7 +9,8 @@ export type FoodMenuCategoryId =
   | "appetizers"
   | "snacks"
   | "combos"
-  | "kids";
+  | "kids"
+  | "sauces";
 
 const POSTER_BAR_CATEGORY_NAMES = new Set([
   "INFUSED VODKA",
@@ -52,7 +53,7 @@ const POSTER_CATEGORY_TO_FOOD: Record<string, FoodMenuCategoryId> = {
   PITAS: "pitas",
   "MEAT BOXES": "meat-boxes",
   "COMBO MEAL": "combos",
-  SAUCES: "appetizers",
+  SAUCES: "sauces",
   APPETIZERS: "appetizers",
 };
 
