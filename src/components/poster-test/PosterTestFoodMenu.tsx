@@ -29,19 +29,22 @@ import { BuildYourOwnHotDogBuilder } from "@/components/poster-test/BuildYourOwn
 import { PosterTestFoodHeader } from "@/components/poster-test/PosterTestFoodHeader";
 
 const CATEGORY_ORDER = [
-  "hot-dogs",
-  "burgers",
-  "grill",
   "appetizers",
-  "combos",
-  "kids",
+  "hot-dogs",
+  "pitas",
+  "meat-boxes",
+  "burgers",
 ] as const;
 
 const CUTOUT_MENU_IMAGE_IDS = new Set([
-  "cheddar-bacon-dog",
-  "philly-cheesesteak",
-  "pork-kebab-pita",
-  "chicken-kebab-pita",
+  "cheese-bacon-dog",
+  "cheese-steak-dog",
+  "grilled-pork-pita",
+  "grilled-chicken-pita",
+  "grilled-chicken-box",
+  "grilled-pork-box",
+  "pork-sausage-box",
+  "signature-burger",
 ]);
 
 function formatItemPrice(item: PosterFoodMenuItem): string {
@@ -58,7 +61,32 @@ function hasModifierPicker(item: PosterFoodMenuItem): boolean {
 }
 
 function hasPickerCardLayout(item: PosterFoodMenuItem): boolean {
-  return hasModifierPicker(item) && item.category === "hot-dogs";
+  return hasModifierPicker(item);
+}
+
+function pickerKind(item: PosterFoodMenuItem): "onion" | "pita" | "sausage" {
+  const options = getHotDogSausageOptions(item);
+  if (options.some((option) => option.id === "no-onion" || option.id === "crispy-onion")) {
+    return "onion";
+  }
+  if (options.some((option) => option.id === "pita" || option.id === "no-pita")) {
+    return "pita";
+  }
+  return "sausage";
+}
+
+function pickerLabelKey(item: PosterFoodMenuItem): "food_onion_pick_label" | "food_pita_pick_label" | "food_sausage_pick_label" {
+  const kind = pickerKind(item);
+  if (kind === "onion") return "food_onion_pick_label";
+  if (kind === "pita") return "food_pita_pick_label";
+  return "food_sausage_pick_label";
+}
+
+function pickerTitleKey(item: PosterFoodMenuItem): "food_onion_pick_title" | "food_pita_pick_title" | "food_sausage_pick_title" {
+  const kind = pickerKind(item);
+  if (kind === "onion") return "food_onion_pick_title";
+  if (kind === "pita") return "food_pita_pick_title";
+  return "food_sausage_pick_title";
 }
 
 function formatListPrice(item: PosterFoodMenuItem): string {
@@ -68,10 +96,7 @@ function formatListPrice(item: PosterFoodMenuItem): string {
   const options = getHotDogSausageOptions(item);
   if (options.length > 0) {
     const prices = options.map((option) => option.price);
-    const min = Math.min(...prices);
-    const max = Math.max(...prices);
-    if (min === max) return formatVnd(min);
-    return `${formatVnd(min)} – ${formatVnd(max)}`;
+    return formatVnd(Math.min(...prices));
   }
   return formatItemPrice(item);
 }
@@ -86,8 +111,8 @@ function HotDogSausageListNote({ item }: { item: PosterFoodMenuItem }) {
   if (options.length === 0) return null;
 
   return (
-    <div className="menu-card__sausage" aria-label={t("food_sausage_pick_label")}>
-      <span className="menu-card__sausage-label">{t("food_sausage_pick_label")}</span>
+    <div className="menu-card__sausage" aria-label={t(pickerLabelKey(item))}>
+      <span className="menu-card__sausage-label">{t(pickerLabelKey(item))}</span>
       <span className="menu-card__sausage-options">
         {options.map((option) => {
           const meta = [option.grammage, `${formatVnd(option.price)} VND`].filter(Boolean).join(" · ");
@@ -223,9 +248,9 @@ function HotDogDetailPanel({
         <div
           className="detail-sausage-picker"
           id="detail-sausage-picker"
-          aria-label={t("food_sausage_pick_title")}
+          aria-label={t(pickerTitleKey(item))}
         >
-          <p className="detail-sausage-picker__title">{t("food_sausage_pick_title")}</p>
+          <p className="detail-sausage-picker__title">{t(pickerTitleKey(item))}</p>
           <div className="detail-sausage-picker__options">
             {options.map((option) => {
               const meta = [option.grammage, `${formatVnd(option.price)} VND`]

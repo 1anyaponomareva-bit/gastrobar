@@ -15,13 +15,8 @@ import {
   matchLocalFoodItem,
 } from "./localMenuMatch";
 import { shouldUsePosterTestCatalogPrice } from "./posterTestBarCatalog";
-import { enrichHotDogFromPoster, type HotDogSausageOption } from "./hotDogModifiers";
-import { enrichKebabBoxItemFromPoster, isKebabBoxPosterProduct, mapKebabBoxPosterProduct } from "./kebabBoxModifiers";
-import {
-  enrichKebabPitaItemFromPoster,
-  isKebabPitaPosterProduct,
-  mapKebabPitaPosterProduct,
-} from "./pitaModifiers";
+import { enrichFoodPosterOptions } from "./foodPosterOptions";
+import type { HotDogSausageOption } from "./hotDogModifiers";
 import { extractPosterPrice } from "./posterPrice";
 import type { PosterProduct } from "./types";
 
@@ -81,6 +76,8 @@ function mergeLocalFoodWithPosterPrice(
   product: PosterProduct,
 ): PosterFoodMenuItem {
   const posterPrice = Number(extractPosterPrice(product)) || null;
+  const catalogPrice = local.price ?? null;
+  const hasCatalogPrice = catalogPrice != null && catalogPrice > 0;
   const hasPosterPrice = posterPrice != null && posterPrice > 0;
 
   return {
@@ -92,9 +89,10 @@ function mergeLocalFoodWithPosterPrice(
     image: local.image,
     category: local.category,
     badge: local.badge,
-    price: hasPosterPrice ? posterPrice : (local.price ?? null),
-    priceMin: hasPosterPrice ? undefined : local.priceMin,
-    priceMax: hasPosterPrice ? undefined : local.priceMax,
+    price: hasCatalogPrice ? catalogPrice : hasPosterPrice ? posterPrice : null,
+    priceMin: hasCatalogPrice || hasPosterPrice ? undefined : local.priceMin,
+    priceMax: hasCatalogPrice || hasPosterPrice ? undefined : local.priceMax,
+    hotDogPrefix: local.category === "hot-dogs" ? false : undefined,
   };
 }
 
@@ -161,22 +159,6 @@ export function buildFoodMenuFromPosterProducts(products: PosterProduct[]): Post
   };
 
   for (const product of products) {
-    const kebabBoxMappings = mapKebabBoxPosterProduct(product, localCatalog);
-    if (kebabBoxMappings.length > 0) {
-      for (const { local, item } of kebabBoxMappings) {
-        upsertFoodMapping(local.id, item, product);
-      }
-      continue;
-    }
-
-    const kebabPitaMappings = mapKebabPitaPosterProduct(product, localCatalog);
-    if (kebabPitaMappings.length > 0) {
-      for (const { local, item } of kebabPitaMappings) {
-        upsertFoodMapping(local.id, item, product);
-      }
-      continue;
-    }
-
     const mapped = mapPosterProductToFoodItem(product);
     if (mapped) upsertFoodMapping(mapped.id, mapped, product);
   }
@@ -190,19 +172,7 @@ export function buildFoodMenuFromPosterProducts(products: PosterProduct[]): Post
           ...item,
           image: local.image,
         };
-        if (local.category === "hot-dogs") {
-          result = { ...result, ...enrichHotDogFromPoster(local, product, item) };
-        } else if (
-          (local.id === "pork-kebab-pita" || local.id === "chicken-kebab-pita") &&
-          isKebabPitaPosterProduct(product)
-        ) {
-          result = { ...result, ...enrichKebabPitaItemFromPoster(local, product, result) };
-        } else if (
-          (local.id === "chicken-kebab" || local.id === "pork-kebab") &&
-          isKebabBoxPosterProduct(product)
-        ) {
-          result = { ...result, ...enrichKebabBoxItemFromPoster(local, product, result) };
-        }
+        result = { ...result, ...enrichFoodPosterOptions(local, product, result) };
         return result;
       }),
   );

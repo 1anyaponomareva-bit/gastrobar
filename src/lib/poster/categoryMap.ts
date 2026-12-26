@@ -4,6 +4,8 @@ export type FoodMenuCategoryId =
   | "hot-dogs"
   | "burgers"
   | "grill"
+  | "pitas"
+  | "meat-boxes"
   | "appetizers"
   | "snacks"
   | "combos"
@@ -24,9 +26,12 @@ const POSTER_FOOD_CATEGORY_NAMES = new Set([
   "GRILL",
   "BURGERS",
   "HOT DOGS",
+  "PITAS",
+  "MEAT BOXES",
   "COMBO MEAL",
   "SAUCES",
   "APPETIZERS",
+  "BREAKFAST",
 ]);
 
 const POSTER_CATEGORY_TO_BAR: Record<string, BarSubcategory> = {
@@ -44,6 +49,8 @@ const POSTER_CATEGORY_TO_FOOD: Record<string, FoodMenuCategoryId> = {
   GRILL: "grill",
   BURGERS: "burgers",
   "HOT DOGS": "hot-dogs",
+  PITAS: "pitas",
+  "MEAT BOXES": "meat-boxes",
   "COMBO MEAL": "combos",
   SAUCES: "appetizers",
   APPETIZERS: "appetizers",

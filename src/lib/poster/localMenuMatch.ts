@@ -35,12 +35,6 @@ for (const item of LOCAL_BAR_ITEMS) {
   registerAlias(item.name, item.id);
 }
 
-for (const item of FOOD_MENU_CATALOG) {
-  registerAlias(item.id, item.id);
-  registerAlias(item.id.replace(/-/g, " "), item.id);
-  registerAlias(item.name, item.id);
-}
-
 const BAR_POSTER_ALIASES: Array<[string, string]> = [
   ["БУЛЬВАРДЬЕ", "boulevardier"],
   ["PORN STAR", "pornstar-martini"],
@@ -154,115 +148,68 @@ const BAR_POSTER_ALIASES: Array<[string, string]> = [
 ];
 
 const FOOD_POSTER_ALIASES: Array<[string, string]> = [
-  ["CHICKEN WINGS", "chicken-wings"],
+  ["MAYO", "sauce-mayonnaise"],
+  ["MAYONNAISE", "sauce-mayonnaise"],
+  ["KETCHUP", "sauce-ketchup"],
+  ["MUSTARD", "sauce-mustard"],
+  ["BBQ", "sauce-bbq"],
+  ["SAUCE - BBQ", "sauce-bbq"],
+  ["SAUCE BBQ", "sauce-bbq"],
+  ["SAUCE - TOMATO&HERBS", "sauce-tomato-herbs"],
+  ["SAUCE - TOMATO & HERBS", "sauce-tomato-herbs"],
+  ["TOMATO & HERBS", "sauce-tomato-herbs"],
+  ["TOMATO HERBS", "sauce-tomato-herbs"],
+  ["SAUCE - GREEK", "sauce-greek"],
+  ["GREEK SAUCE", "sauce-greek"],
+  ["GREEK", "sauce-greek"],
+  ["SAUCE - SRIRACHA", "sauce-sriracha"],
+  ["SRIRACHA", "sauce-sriracha"],
+  ["SAUCE - CHEESE", "sauce-cheese"],
+  ["CHEESE SAUCE", "sauce-cheese"],
+  ["BURGER SAUCE", "sauce-burger"],
   ["MOZZARELLA STICKS", "mozzarella-sticks"],
   ["CHICKEN NUGGETS", "chicken-nuggets"],
-  ["CRISPY FISH BITES", "crispy-fish-bites"],
-  ["FISH BITES", "crispy-fish-bites"],
+  ["NUGGETS", "chicken-nuggets"],
   ["FRENCH FRIES", "french-fries"],
-  ["SIMPLE HOT DOG", "simple-hot-dog"],
-  ["CLASSIC HOT DOG", "simple-hot-dog"],
-  ["KIDS HOT DOG", "simple-hot-dog"],
-  ["DANISH HOT DOG", "classic-hot-dog"],
-  ["DANISH", "classic-hot-dog"],
-  ["CLASSIC", "simple-hot-dog"],
-  ["JALAPENO & CHEDDAR", "jalapeno-cheddar-dog"],
-  ["SAUERKRAUT & MUSTARD", "bavarian-dog"],
-  ["BBQ & BACON", "bbq-bacon-dog"],
-  ["CHEDDAR BACON HOT DOG", "cheddar-bacon-dog"],
-  ["CHEDDAR BACON", "cheddar-bacon-dog"],
-  ["JALAPENO CHEDDAR HOT DOG", "jalapeno-cheddar-dog"],
-  ["JALAPENO CHEDDAR", "jalapeno-cheddar-dog"],
-  ["HALAPENO CHEDDAR", "jalapeno-cheddar-dog"],
-  ["SAUERKRAUT MUSTARD HOT DOG", "bavarian-dog"],
-  ["BAVARIAN HOT DOG", "bavarian-dog"],
+  ["CHICKEN WINGS", "chicken-wings"],
+  ["CLASSIC HOT DOG", "classic-hot-dog"],
+  ["DANISH HOT DOG", "danish-hot-dog"],
+  ["BBQ & BACON HOT DOG", "bbq-bacon-dog"],
   ["BBQ BACON HOT DOG", "bbq-bacon-dog"],
-  ["BBQ BACON", "bbq-bacon-dog"],
-  ["PHILLY CHEESESTEAK", "philly-cheesesteak"],
-  ["CHEESESTEAK DOG", "philly-cheesesteak"],
-  ["CLASSIC BURGER", "classic-burger"],
+  ["CHEESE & BACON HOT DOG", "cheese-bacon-dog"],
+  ["CHEESE BACON HOT DOG", "cheese-bacon-dog"],
+  ["JALAPENO & CHEESE HOT DOG", "jalapeno-cheese-dog"],
+  ["JALAPENO CHEESE HOT DOG", "jalapeno-cheese-dog"],
+  ["CHEESE STEAKE DOG", "cheese-steak-dog"],
+  ["CHEESE STEAK DOG", "cheese-steak-dog"],
+  ["GRILLED CHICKEN PITA", "grilled-chicken-pita"],
+  ["GRILLED PORK PITA", "grilled-pork-pita"],
+  ["BEEF BURGER PITA", "beef-burger-pita"],
+  ["GRILLED CHICKEN BOX", "grilled-chicken-box"],
+  ["GRILLED PORK BOX", "grilled-pork-box"],
+  ["PORK SAUSAGE BOX", "pork-sausage-box"],
+  ["BEEF BURGER", "beef-burger"],
   ["CHEESEBURGER", "cheeseburger"],
-  ["GASTROBURGER", "signature-burger"],
-  ["FISH BURGER", "fish-burger"],
-  ["BURGER COMBO", "burger-combo"],
-  ["CHEESEBURGER COMBO", "burger-combo"],
-  ["HOT DOG COMBO", "hot-dog-combo"],
-  ["PITA KEBAB COMBO", "pita-kebab-combo"],
-  ["PITA COMBO", "pita-kebab-combo"],
-  ["FAMILY COMBO", "family-combo"],
-  ["FAMILY COMBO MEAL", "family-combo"],
-  ["KIDS NUGGETS COMBO", "kids-nuggets-combo"],
-  ["KIDS HOT DOG COMBO", "kids-hot-dog-combo"],
-  ["CHICKEN KEBAB", "chicken-kebab"],
-  ["PORK KEBAB", "pork-kebab"],
-  ["BAVARIAN SAUSAGE", "bavarian-sausage"],
-  ["PORK SAUSAGE BOX", "bavarian-sausage"],
-  ["SOS PORK", "bavarian-sausage"],
-  ["CHEDDAR JALAPENO SAUSAGE", "cheddar-jalapeno-sausage"],
-  ["PORK CHEESE SAUSAGE BOX", "cheddar-jalapeno-sausage"],
-  ["SOS CHALAP", "cheddar-jalapeno-sausage"],
-  ["GRILLED CHICKEN SAUSAGE", "grilled-chicken-sausage"],
-  ["CHICKEN SAUSAGE BOX", "grilled-chicken-sausage"],
-  ["SOS KUR", "grilled-chicken-sausage"],
-  ["BEEF BURGER", "classic-burger"],
-  ["CHEDDER & BACON", "cheddar-bacon-dog"],
-  ["CHEDDER AND BACON", "cheddar-bacon-dog"],
-  ["CHEESE STEAKE DOG", "philly-cheesesteak"],
-  ["CHEESESTEAK DOG", "philly-cheesesteak"],
-  ["CHEESE SAUSAGES", "cheddar-jalapeno-sausage"],
-  ["CHICKEN SAUSAGES", "grilled-chicken-sausage"],
-  ["CHICKEN SHASHLIK", "chicken-kebab"],
-  ["PORK SHASHLIK", "pork-kebab"],
-  ["KIDS COMBO #1", "kids-nuggets-combo"],
-  ["KIDS COMBO 1", "kids-nuggets-combo"],
-  ["HOT DOG SIMPLE", "simple-hot-dog"],
-  ["HOT DOG KIDS", "simple-hot-dog"],
-  ["KIDS HOT DOG", "simple-hot-dog"],
-  ["CHEDDAR AND BACON", "cheddar-bacon-dog"],
-  ["CHEDDAR BACON DOG", "cheddar-bacon-dog"],
-  ["SAUERKRAUT MUSTARD", "bavarian-dog"],
-  ["BAVARIAN DOG", "bavarian-dog"],
-  ["BURGER CLASSIC", "classic-burger"],
-  ["COMBO BURGER", "burger-combo"],
-  ["BURGER COMBO MEAL", "burger-combo"],
-  ["COMBO CHEESEBURGER", "burger-combo"],
-  ["CHEESEBURGER COMBO MEAL", "burger-combo"],
-  ["COMBO HOT DOG", "hot-dog-combo"],
-  ["HOT DOG COMBO MEAL", "hot-dog-combo"],
-  ["COMBO PITA", "pita-kebab-combo"],
-  ["COMBO PITA KEBAB", "pita-kebab-combo"],
-  ["KEBAB PITA COMBO", "pita-kebab-combo"],
-  ["COMBO FAMILY", "family-combo"],
-  ["FAMILY SET", "family-combo"],
-  ["KIDS COMBO NUGGETS", "kids-nuggets-combo"],
-  ["KIDS NUGGETS COMBO", "kids-nuggets-combo"],
-  ["KIDS COMBO HOT DOG", "kids-hot-dog-combo"],
-  ["CHICKEN KEBAB WITH BREAD", "chicken-kebab"],
-  ["PORK KEBAB WITH BREAD", "pork-kebab"],
-  ["KEBAB CHICKEN", "chicken-kebab"],
-  ["KEBAB PORK", "pork-kebab"],
-  ["BAVARIAN GRILL SAUSAGE", "bavarian-sausage"],
-  ["CHEDDAR JALAPENO GRILL SAUSAGE", "cheddar-jalapeno-sausage"],
-  ["CHICKEN GRILL SAUSAGE", "grilled-chicken-sausage"],
-  ["CHICKEN KEBAB BOX", "chicken-kebab"],
-  ["KUR KEBAB", "chicken-kebab"],
-  ["PORK KEBAB BOX", "pork-kebab"],
-  ["PORK KEBAB PITA", "pork-kebab-pita"],
-  ["PORK PITA", "pork-kebab-pita"],
-  ["PITA PORK", "pork-kebab-pita"],
-  ["PITA WITH PORK KEBAB", "pork-kebab-pita"],
-  ["CHICKEN KEBAB PITA", "chicken-kebab-pita"],
-  ["CHICKEN PITA", "chicken-kebab-pita"],
-  ["CHICK PITA", "chicken-kebab-pita"],
-  ["PITA CHICKEN", "chicken-kebab-pita"],
-  ["PITA WITH CHICKEN KEBAB", "chicken-kebab-pita"],
+  ["SIGNATURE BURGER", "signature-burger"],
 ];
+
+const FOOD_ALIAS_TO_LOCAL_ID = new Map<string, string>();
+
+function registerFoodAlias(alias: string, localId: string) {
+  const key = normalizePosterLookupKey(alias);
+  if (key) FOOD_ALIAS_TO_LOCAL_ID.set(key, localId);
+}
 
 for (const [alias, id] of BAR_POSTER_ALIASES) {
   registerLocalItemAliases(id, [alias]);
 }
+for (const item of FOOD_MENU_CATALOG) {
+  registerFoodAlias(item.id, item.id);
+  registerFoodAlias(item.id.replace(/-/g, " "), item.id);
+  registerFoodAlias(item.name, item.id);
+}
 for (const [alias, id] of FOOD_POSTER_ALIASES) {
-  registerLocalItemAliases(id, [alias]);
+  registerFoodAlias(alias, id);
 }
 
 function lookupLocalId(posterName: string): string | null {
@@ -288,7 +235,6 @@ function lookupLocalId(posterName: string): string | null {
 export function isExcludedPosterProduct(categoryName: string, productName: string): boolean {
   const haystack = `${categoryName} ${productName}`.toLowerCase();
   if (/кальян|hookah|shisha/i.test(haystack)) return true;
-  if (categoryName.trim().toUpperCase() === "SAUCES") return true;
   return false;
 }
 
@@ -304,18 +250,21 @@ export function matchLocalBarItem(posterName: string): MenuItem | null {
   return BAR_BY_ID.get(localId) ?? null;
 }
 
+function isHiddenFoodPosterProduct(posterName: string, categoryName: string): boolean {
+  const category = categoryName.trim().toUpperCase();
+  if (category === "BREAKFAST" || category === "COMBO MEAL") return true;
+  return /breakfast|combo/i.test(posterName);
+}
+
 export function matchLocalFoodItem(
   posterName: string,
   categoryName = "",
 ): LocalFoodCatalogItem | null {
-  const category = categoryName.trim().toUpperCase();
+  if (isHiddenFoodPosterProduct(posterName, categoryName)) return null;
+
   const key = normalizePosterLookupKey(posterName);
-
-  if (category === "HOT DOGS" && key === "classic") {
-    return FOOD_BY_ID.get("simple-hot-dog") ?? null;
-  }
-
-  const localId = lookupLocalId(posterName);
+  if (!key) return null;
+  const localId = FOOD_ALIAS_TO_LOCAL_ID.get(key);
   if (!localId) return null;
   return FOOD_BY_ID.get(localId) ?? null;
 }
