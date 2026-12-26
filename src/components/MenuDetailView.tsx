@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { usePathname } from "next/navigation";
 import type { MenuItem } from "@/data/menu";
 import { TINCTURE_RIM_FOCUS_IDS } from "@/data/menu";
 import { hookahDescriptionForCard } from "@/lib/hookahDescriptionTrim";
@@ -9,6 +10,7 @@ import { strengthLabelKey } from "@/lib/menuStrengthLabel";
 import { menuItemDisplayDescription, menuItemDisplayName, menuItemDisplayTaste } from "@/lib/menuItemI18n";
 import { useTranslation } from "@/lib/useTranslation";
 import { getAssetUrl } from "@/lib/appVersion";
+import { isPosterTestPath } from "@/lib/posterTestRoutes";
 import { SmartImage } from "@/components/SmartImage";
 
 function formatVnd(price: string): string {
@@ -34,6 +36,8 @@ export function MenuDetailView({
   renderDetailCartAction?: (item: MenuItem) => ReactNode;
 }) {
   const { t, lang } = useTranslation();
+  const pathname = usePathname() ?? "";
+  const isPosterTest = isPosterTestPath(pathname);
   const [currentIndex, setCurrentIndex] = useState(
     Math.max(0, Math.min(initialIndex, items.length - 1))
   );
@@ -106,8 +110,11 @@ export function MenuDetailView({
   const isBeer = item.barSubcategory === "beer";
   const isWine = item.barSubcategory === "wine";
   const isMinimalBarCard = isSoftDrink || isSpirits;
+  const isCocktail = item.barSubcategory === "cocktail";
+  /** Poster-test: коктейль целиком (чаша, ножка, основание) над текстом и нижней навигацией. */
+  const posterTestCocktailDetail = isPosterTest && isCocktail;
   /** Пиво и вино — целиком в кадре, без кропа как у коктейлей с object-cover */
-  const detailImageContain = isMinimalBarCard || isBeer || isWine;
+  const detailImageContain = isMinimalBarCard || isBeer || isWine || posterTestCocktailDetail;
   const tinctureDetailRimFocus =
     item.barSubcategory === "tincture" && TINCTURE_RIM_FOCUS_IDS.has(item.id);
 
@@ -158,11 +165,15 @@ export function MenuDetailView({
           animate={{ opacity: 1, y: dragY * 0.4 }}
           exit={{ opacity: 0, y: slideDirection > 0 ? -80 : 80 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
-          className="absolute inset-0"
+          className={posterTestCocktailDetail ? "absolute inset-0 flex flex-col" : "absolute inset-0"}
         >
           {/* Фото / иллюстрация на весь экран */}
           <div
-            className={`absolute inset-0 overflow-hidden ${item.category === "hookah" ? "bg-gradient-to-b from-zinc-900 via-black to-black" : ""}`}
+            className={
+              posterTestCocktailDetail
+                ? "relative min-h-0 w-full flex-1 overflow-hidden bg-black px-3 pb-1 pt-[max(4.75rem,calc(env(safe-area-inset-top)+4.25rem))]"
+                : `absolute inset-0 overflow-hidden ${item.category === "hookah" ? "bg-gradient-to-b from-zinc-900 via-black to-black" : ""}`
+            }
           >
             <SmartImage
               src={getAssetUrl(item.image)}
@@ -199,17 +210,25 @@ export function MenuDetailView({
             )}
           </div>
 
-          {/* Градиент внизу */}
-          <div
-            className="pointer-events-none absolute inset-x-0 bottom-0 min-h-[280px] z-[2]"
-            style={{
-              height: isMinimalBarCard ? "28vh" : "40vh",
-              background: `linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.98) 15%, rgba(0,0,0,0.9) 35%, rgba(0,0,0,0.6) 55%, rgba(0,0,0,0.25) 78%, rgba(0,0,0,0) 100%)`,
-            }}
-          />
+          {/* Градиент внизу — на poster-test у коктейлей текст стоит под фото, без перекрытия бокала */}
+          {!posterTestCocktailDetail && (
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 min-h-[280px] z-[2]"
+              style={{
+                height: isMinimalBarCard ? "28vh" : "40vh",
+                background: `linear-gradient(to top, rgba(0,0,0,1) 0%, rgba(0,0,0,0.98) 15%, rgba(0,0,0,0.9) 35%, rgba(0,0,0,0.6) 55%, rgba(0,0,0,0.25) 78%, rgba(0,0,0,0) 100%)`,
+              }}
+            />
+          )}
 
           {/* Текст в тёмной зоне: крупное название, описание, цена, граммовка/объём */}
-          <div className="absolute inset-x-0 bottom-0 z-[3] px-4 pb-[max(calc(6rem+1cm),calc(env(safe-area-inset-bottom)+5rem+1cm))] pt-10">
+          <div
+            className={
+              posterTestCocktailDetail
+                ? "relative z-[3] shrink-0 bg-black px-4 pb-[max(calc(6rem+1cm),calc(env(safe-area-inset-bottom)+5rem+1cm))] pt-3"
+                : "absolute inset-x-0 bottom-0 z-[3] px-4 pb-[max(calc(6rem+1cm),calc(env(safe-area-inset-bottom)+5rem+1cm))] pt-10"
+            }
+          >
             {isSoftDrink ? (
               <div className="space-y-2">
                 <h2 className="text-2xl font-semibold leading-tight text-white drop-shadow-[0_2px_8px_rgba(0,0,0,0.9)] sm:text-3xl">
