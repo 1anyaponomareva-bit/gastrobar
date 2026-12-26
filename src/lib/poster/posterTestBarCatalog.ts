@@ -114,8 +114,8 @@ const POSTER_TEST_COCKTAILS: MenuItem[] = [
     id: "whisky-cola",
     name: "Виски Кола",
     description: "Jameson и кола.",
-    image: "/menu/cocktail_whisky_cola_ultra.png",
-    imageList: "/menu/cocktail-whisky-cola-horizontal-hero.png",
+    image: "/menu/poster-test-cocktail-whisky-cola.jpg",
+    imageList: "/menu/poster-test-cocktail-whisky-cola.jpg",
     category: "cocktail",
     price: "130000",
     barSubcategory: "cocktail",
@@ -261,6 +261,15 @@ function withPosterPrice(item: MenuItem): MenuItem {
   return withBeerImages;
 }
 
+/** All: cocktails, beer, infusions, wine, spirits, soft drinks. */
+const POSTER_TEST_ALL_ORDER = ["cocktail", "beer", "tincture", "wine", "spirits", "soft"] as const;
+
+function posterTestAllRank(item: MenuItem): number {
+  const key = item.barSubcategory;
+  const index = key ? POSTER_TEST_ALL_ORDER.indexOf(key) : -1;
+  return index === -1 ? POSTER_TEST_ALL_ORDER.length : index;
+}
+
 function buildPosterTestBarItems(): MenuItem[] {
   const rest: MenuItem[] = [];
   for (const item of MENU_ITEMS) {
@@ -271,6 +280,7 @@ function buildPosterTestBarItems(): MenuItem[] {
       rest.push(...POSTER_TEST_BEERS);
     }
   }
+  rest.sort((a, b) => posterTestAllRank(a) - posterTestAllRank(b));
   return [...POSTER_TEST_COCKTAILS, ...rest];
 }
 
