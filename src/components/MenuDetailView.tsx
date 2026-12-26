@@ -111,10 +111,10 @@ export function MenuDetailView({
   const isWine = item.barSubcategory === "wine";
   const isMinimalBarCard = isSoftDrink || isSpirits;
   const isCocktail = item.barSubcategory === "cocktail";
-  /** Poster-test: коктейль целиком (чаша, ножка, основание) над текстом и нижней навигацией. */
-  const posterTestCocktailDetail = isPosterTest && isCocktail;
+  /** Poster-test: напиток целиком над текстом и нижней навигацией. */
+  const posterTestFullDrinkDetail = isPosterTest && (isCocktail || isBeer);
   /** Пиво и вино — целиком в кадре, без кропа как у коктейлей с object-cover */
-  const detailImageContain = isMinimalBarCard || isBeer || isWine || posterTestCocktailDetail;
+  const detailImageContain = isMinimalBarCard || isBeer || isWine || posterTestFullDrinkDetail;
   const tinctureDetailRimFocus =
     item.barSubcategory === "tincture" && TINCTURE_RIM_FOCUS_IDS.has(item.id);
 
@@ -165,12 +165,12 @@ export function MenuDetailView({
           animate={{ opacity: 1, y: dragY * 0.4 }}
           exit={{ opacity: 0, y: slideDirection > 0 ? -80 : 80 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
-          className={posterTestCocktailDetail ? "absolute inset-0 flex flex-col" : "absolute inset-0"}
+          className={posterTestFullDrinkDetail ? "absolute inset-0 flex flex-col" : "absolute inset-0"}
         >
           {/* Фото / иллюстрация на весь экран */}
           <div
             className={
-              posterTestCocktailDetail
+              posterTestFullDrinkDetail
                 ? "relative min-h-0 w-full flex-1 overflow-hidden bg-black px-3 pb-1 pt-[max(4.75rem,calc(env(safe-area-inset-top)+4.25rem))]"
                 : `absolute inset-0 overflow-hidden ${item.category === "hookah" ? "bg-gradient-to-b from-zinc-900 via-black to-black" : ""}`
             }
@@ -210,8 +210,8 @@ export function MenuDetailView({
             )}
           </div>
 
-          {/* Градиент внизу — на poster-test у коктейлей текст стоит под фото, без перекрытия бокала */}
-          {!posterTestCocktailDetail && (
+          {/* Градиент внизу — на poster-test у коктейлей и пива текст стоит под фото, без перекрытия напитка */}
+          {!posterTestFullDrinkDetail && (
             <div
               className="pointer-events-none absolute inset-x-0 bottom-0 min-h-[280px] z-[2]"
               style={{
@@ -224,7 +224,7 @@ export function MenuDetailView({
           {/* Текст в тёмной зоне: крупное название, описание, цена, граммовка/объём */}
           <div
             className={
-              posterTestCocktailDetail
+              posterTestFullDrinkDetail
                 ? "relative z-[3] shrink-0 bg-black px-4 pb-[max(calc(6rem+1cm),calc(env(safe-area-inset-bottom)+5rem+1cm))] pt-3"
                 : "absolute inset-x-0 bottom-0 z-[3] px-4 pb-[max(calc(6rem+1cm),calc(env(safe-area-inset-bottom)+5rem+1cm))] pt-10"
             }
