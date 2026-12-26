@@ -83,6 +83,10 @@ function isStaffTestPath(path: string): boolean {
   return path === "/test" || path.startsWith("/test/");
 }
 
+function isPosterTestPath(path: string): boolean {
+  return path === "/poster-test" || path.startsWith("/poster-test/");
+}
+
 export function PromoBanner() {
   const { t } = useTranslation();
   const pathname = usePathname() ?? "";
@@ -99,7 +103,17 @@ export function PromoBanner() {
 
   useEffect(() => {
     if (!mounted) return;
-    if (isDurakPath(pathname) || isMenuChooserPath(pathname) || isStaffPath(pathname) || isCheckPath(pathname) || isKitchenPath(pathname) || isStaffTestPath(pathname)) return;
+    if (
+      isDurakPath(pathname) ||
+      isMenuChooserPath(pathname) ||
+      isStaffPath(pathname) ||
+      isCheckPath(pathname) ||
+      isKitchenPath(pathname) ||
+      isStaffTestPath(pathname) ||
+      isPosterTestPath(pathname)
+    ) {
+      return;
+    }
 
     const last = getLastShownAt();
     if (last != null && isOnCooldown(last)) return;

@@ -1,5 +1,6 @@
-import { MENU_ITEMS, type MenuItem } from "@/data/menu";
+import type { MenuItem } from "@/data/menu";
 import { FOOD_MENU_CATALOG, type LocalFoodCatalogItem } from "./foodMenuCatalog";
+import { POSTER_TEST_BAR_ITEMS } from "./posterTestBarCatalog";
 
 export function normalizePosterLookupKey(value: string): string {
   return value
@@ -10,7 +11,7 @@ export function normalizePosterLookupKey(value: string): string {
     .replace(/[^a-z0-9а-я]/g, "");
 }
 
-const LOCAL_BAR_ITEMS: MenuItem[] = MENU_ITEMS.filter((item) => item.category !== "hookah");
+const LOCAL_BAR_ITEMS: MenuItem[] = POSTER_TEST_BAR_ITEMS;
 
 const BAR_BY_ID = new Map(LOCAL_BAR_ITEMS.map((item) => [item.id, item]));
 const FOOD_BY_ID = new Map(FOOD_MENU_CATALOG.map((item) => [item.id, item]));
@@ -42,13 +43,30 @@ for (const item of FOOD_MENU_CATALOG) {
 
 const BAR_POSTER_ALIASES: Array<[string, string]> = [
   ["БУЛЬВАРДЬЕ", "boulevardier"],
-  ["WHISKEY SOUR", "whisky-sour"],
-  ["WHISKY SOUR", "whisky-sour"],
+  ["PORN STAR", "pornstar-martini"],
+  ["PORNSTAR", "pornstar-martini"],
+  ["PORNSTAR MARTINI", "pornstar-martini"],
+  ["DAIQUIRI", "daiquiri"],
+  ["MARGARITA", "margarita"],
+  ["GIMLET", "gimlet"],
+  ["CAMPARI SPRITZ", "campari-spritz"],
+  ["WHITE RUSSIAN", "white-russian"],
+  ["NEW YORK SOUR", "new-york-sour"],
+  ["MOJITO", "mojito"],
+  ["PALOMA", "paloma"],
   ["NEGRONI", "negroni"],
   ["LONG ISLAND ICED TEA", "long-island"],
   ["WHISKEY COLA", "whisky-cola"],
+  ["WHISKY COLA", "whisky-cola"],
   ["GIN TONIC", "gin-tonic"],
   ["APEROL SPRITZ", "aperol"],
+  ["TOUCAN - PINK GUAVA", "toucan-pink-guava"],
+  ["TOUCAN PINK GUAVA", "toucan-pink-guava"],
+  ["TOUCAN - PILSNER", "toucan-golden-pilsner"],
+  ["TOUCAN PILSNER", "toucan-golden-pilsner"],
+  ["TOUCAN GOLDEN PILSNER", "toucan-golden-pilsner"],
+  ["TOUCAN - WHEAT", "toucan-wheat"],
+  ["TOUCAN WHEAT", "toucan-wheat"],
   ["БЕЛОЕ ВИНО Passion White Wine Sauvignon Blanc", "passion-white-wine-sauvignon-blanc"],
   ["КРАСНОЕ ВИНО Passion Cabernet Sauvignon", "passion-cabernet-sauvignon"],
   ["КРАСНОЕ ВИНО Passion Classic", "passion-classic-red-wine"],
@@ -64,12 +82,18 @@ const BAR_POSTER_ALIASES: Array<[string, string]> = [
   ["CRANBERRY", "cranberry"],
   ["COFFEE CHOCOLATE", "coffee-chocolate"],
   ["RASPBERRY ROSES", "raspberry-rose"],
+  ["RASPBERRY VANILA", "raspberry-rose"],
+  ["RASPBERRY VANILLA", "raspberry-rose"],
+  ["RASPBERRY", "raspberry-rose"],
   ["MANGO PASSIONFRUIT", "mango-passionfruit"],
   ["PASSION FRUIT", "passionfruit"],
   ["APPLE STRUDEL", "apple-strudel"],
   ["BLUEBERRY", "blueberry"],
   ["CHERRY CHOCOLATE", "cherry-chocolate"],
   ["STRAWBERRY CREAM", "strawberry-cream"],
+  ["STRAWBERRY VANILA", "strawberry-cream"],
+  ["STRAWBERRY VANILLA", "strawberry-cream"],
+  ["STRAWBERRY", "strawberry-cream"],
   ["B52", "b52"],
   ["B-52", "b52"],
   ["COFFEE LIQUEUR KAHLUA", "kahlua"],

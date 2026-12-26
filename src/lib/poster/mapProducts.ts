@@ -14,6 +14,7 @@ import {
   matchLocalBarItem,
   matchLocalFoodItem,
 } from "./localMenuMatch";
+import { shouldUsePosterTestCatalogPrice } from "./posterTestBarCatalog";
 import { enrichHotDogFromPoster, type HotDogSausageOption } from "./hotDogModifiers";
 import { enrichKebabBoxItemFromPoster, isKebabBoxPosterProduct, mapKebabBoxPosterProduct } from "./kebabBoxModifiers";
 import {
@@ -63,9 +64,14 @@ function withLocalBarAssets(local: MenuItem): MenuItem {
 
 function mergeLocalBarWithPosterPrice(local: MenuItem, product: PosterProduct): PosterBarMenuItem {
   const posterPrice = extractPosterPrice(product);
+  const price = shouldUsePosterTestCatalogPrice(local)
+    ? local.price
+    : posterPrice !== "0"
+      ? posterPrice
+      : local.price;
   return {
     ...withLocalBarAssets(local),
-    price: posterPrice !== "0" ? posterPrice : local.price,
+    price,
     posterProductId: product.product_id,
   };
 }
