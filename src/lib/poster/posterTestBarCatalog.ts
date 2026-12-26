@@ -240,11 +240,25 @@ const POSTER_TEST_PRICE_OVERRIDE_IDS = new Set([
   ...POSTER_TEST_INFUSION_PRICE_IDS,
 ]);
 
+/** Poster-test Sapporo photos use a pure black background. */
+const POSTER_TEST_BEER_IMAGES: Record<string, Pick<MenuItem, "image" | "imageList">> = {
+  "beer-light": {
+    image: "/menu/poster-test-sapporo-lager.png",
+    imageList: "/menu/poster-test-sapporo-lager-list.png",
+  },
+  "beer-dark": {
+    image: "/menu/poster-test-sapporo-black.png",
+    imageList: "/menu/poster-test-sapporo-black-list.png",
+  },
+};
+
 function withPosterPrice(item: MenuItem): MenuItem {
-  if (POSTER_TEST_INFUSION_PRICE_IDS.has(item.id)) {
-    return { ...item, price: "60000" };
+  const beerImages = POSTER_TEST_BEER_IMAGES[item.id];
+  const withBeerImages = beerImages ? { ...item, ...beerImages } : item;
+  if (POSTER_TEST_INFUSION_PRICE_IDS.has(withBeerImages.id)) {
+    return { ...withBeerImages, price: "60000" };
   }
-  return item;
+  return withBeerImages;
 }
 
 function buildPosterTestBarItems(): MenuItem[] {
