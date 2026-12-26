@@ -8,7 +8,6 @@ import { PosterTestBottomNav } from "@/components/poster-test/PosterTestBottomNa
 import { PosterTestQuickCartControl } from "@/components/poster-test/PosterTestQuickCartControl";
 import { usePosterTestCart } from "@/components/poster-test/PosterTestCartProvider";
 import { usePosterTestWheelScope } from "@/components/poster-test/PosterTestWheelScopeContext";
-import { TikTokButton } from "@/components/TikTokButton";
 import type { MenuItem } from "@/data/menu";
 import { menuItemDisplayName } from "@/lib/menuItemI18n";
 import { barUnitPrice } from "@/lib/poster/posterTestCartHelpers";
@@ -71,7 +70,6 @@ export function PosterTestBarClient({
         )}
       </main>
       <PosterTestBottomNav />
-      <TikTokButton />
     </>
   );
 }
