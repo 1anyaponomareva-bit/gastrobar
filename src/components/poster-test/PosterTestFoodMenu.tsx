@@ -110,6 +110,15 @@ function formatPickerOptionPrice(option: HotDogSausageOption): string {
   return `${formatVnd(option.price)} VND`;
 }
 
+function formatPickerOptionPlaque(
+  option: HotDogSausageOption,
+  lang: Parameters<typeof foodSausageOptionLabel>[1],
+): string {
+  const label = foodSausageOptionLabel(option, lang);
+  if (!DELTA_OPTION_IDS.has(option.id)) return label;
+  return `${label} - ${formatPickerOptionPrice(option)}`;
+}
+
 function needsDetailBuilder(item: PosterFoodMenuItem): boolean {
   return isBuildYourOwnHotDog(item.id) || getHotDogSausageOptions(item).length > 0;
 }
@@ -124,11 +133,13 @@ function HotDogSausageListNote({ item }: { item: PosterFoodMenuItem }) {
       <span className="menu-card__sausage-label">{t(pickerLabelKey(item))}</span>
       <span className="menu-card__sausage-options">
         {options.map((option) => {
-          const meta = [option.grammage, formatPickerOptionPrice(option)].filter(Boolean).join(" · ");
-          const label = foodSausageOptionLabel(option, lang);
+          const plaque = formatPickerOptionPlaque(option, lang);
+          const meta = DELTA_OPTION_IDS.has(option.id)
+            ? ""
+            : [option.grammage, formatPickerOptionPrice(option)].filter(Boolean).join(" · ");
           return (
             <span key={option.id} className="menu-card__sausage-chip">
-              <span className="menu-card__sausage-chip-label">{label}</span>
+              <span className="menu-card__sausage-chip-label">{plaque}</span>
               {meta ? <span className="menu-card__sausage-chip-meta">{meta}</span> : null}
             </span>
           );
@@ -262,11 +273,11 @@ function HotDogDetailPanel({
           <p className="detail-sausage-picker__title">{t(pickerTitleKey(item))}</p>
           <div className="detail-sausage-picker__options">
             {options.map((option) => {
-              const meta = [option.grammage, formatPickerOptionPrice(option)]
-                .filter(Boolean)
-                .join(" · ");
+              const plaque = formatPickerOptionPlaque(option, lang);
+              const meta = DELTA_OPTION_IDS.has(option.id)
+                ? ""
+                : [option.grammage, formatPickerOptionPrice(option)].filter(Boolean).join(" · ");
               const active = option.id === (selected?.id ?? "");
-              const optionLabel = foodSausageOptionLabel(option, lang);
               return (
                 <button
                   key={option.id}
@@ -276,7 +287,7 @@ function HotDogDetailPanel({
                   onClick={() => onSelectSausage(option.id)}
                   aria-pressed={active}
                 >
-                  <span className="detail-sausage-option__label">{optionLabel}</span>
+                  <span className="detail-sausage-option__label">{plaque}</span>
                   {meta ? <span className="detail-sausage-option__meta">{meta}</span> : null}
                 </button>
               );

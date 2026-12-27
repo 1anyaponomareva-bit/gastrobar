@@ -220,7 +220,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "sauce-mayonnaise",
-    name: "MAYONNAISE",
+    name: "МАЙОНЕЗ",
     description: "Соус.",
     price: 20000,
     category: "sauces",
@@ -228,7 +228,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "sauce-ketchup",
-    name: "KETCHUP",
+    name: "КЕТЧУП",
     description: "Соус.",
     price: 20000,
     category: "sauces",
@@ -236,7 +236,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "sauce-mustard",
-    name: "MUSTARD",
+    name: "ГОРЧИЦА",
     description: "Соус.",
     price: 20000,
     category: "sauces",
@@ -244,7 +244,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "sauce-bbq",
-    name: "BBQ",
+    name: "БАРБЕКЮ",
     description: "Соус.",
     price: 30000,
     category: "sauces",
@@ -252,7 +252,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "sauce-tomato-herbs",
-    name: "TOMATO & HERBS",
+    name: "ТОМАТЫ И ТРАВЫ",
     description: "Соус.",
     price: 30000,
     category: "sauces",
@@ -260,7 +260,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "sauce-greek",
-    name: "GREEK SAUCE",
+    name: "ГРЕЧЕСКИЙ",
     description: "Соус.",
     price: 30000,
     category: "sauces",
@@ -268,7 +268,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "sauce-sriracha",
-    name: "SRIRACHA",
+    name: "ШРИРАЧА",
     description: "Соус.",
     price: 20000,
     category: "sauces",
@@ -276,7 +276,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "sauce-cheese",
-    name: "CHEESE SAUCE",
+    name: "СЫРНЫЙ",
     description: "Соус.",
     price: 30000,
     category: "sauces",
@@ -284,7 +284,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "sauce-burger",
-    name: "BURGER SAUCE",
+    name: "БУРГЕРНЫЙ",
     description: "Соус.",
     price: 30000,
     category: "sauces",
