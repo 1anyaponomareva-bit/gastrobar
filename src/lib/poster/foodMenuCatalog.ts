@@ -18,7 +18,7 @@ export type LocalFoodCatalogItem = {
 export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   {
     id: "danish-hot-dog-combo",
-    name: "Danish Hot Dog Combo",
+    name: "Комбо датский хот-дог",
     description: "Хот-дог, картофель фри и напиток.",
     price: 140000,
     category: "combos",
@@ -26,7 +26,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "cheese-bacon-dog-combo",
-    name: "Cheese & Bacon Hot Dog Combo",
+    name: "Комбо хот-дог с сыром и беконом",
     description: "Сыр и бекон, картофель фри и напиток.",
     price: 160000,
     category: "combos",
@@ -34,7 +34,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "cheese-steak-combo",
-    name: "Cheese Steak Combo",
+    name: "Комбо чизстейк",
     description: "Чизстейк, картофель фри и напиток.",
     price: 180000,
     category: "combos",
@@ -42,7 +42,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "pita-combo",
-    name: "Pita Combo",
+    name: "Комбо пита",
     description: "Пита, картофель фри и напиток.",
     price: 180000,
     category: "combos",
@@ -50,7 +50,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "burger-combo",
-    name: "Burger Combo",
+    name: "Комбо бургер",
     description: "Бургер, картофель фри и напиток.",
     price: 220000,
     category: "combos",
@@ -58,7 +58,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "cheeseburger-combo",
-    name: "Cheese Burger Combo",
+    name: "Комбо чизбургер",
     description: "Чизбургер, картофель фри и напиток.",
     price: 250000,
     category: "combos",
@@ -66,7 +66,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "mozzarella-sticks",
-    name: "Mozzarella Sticks",
+    name: "Палочки моцарелла",
     description: "Сырные палочки.",
     price: 100000,
     grammage: "5 шт",
@@ -75,7 +75,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "chicken-nuggets",
-    name: "Nuggets",
+    name: "Наггетсы",
     description: "Наггетсы.",
     price: 80000,
     grammage: "6 шт",
@@ -84,7 +84,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "french-fries",
-    name: "French Fries",
+    name: "Картофель фри",
     description: "Картофель фри.",
     price: 40000,
     category: "appetizers",
@@ -92,7 +92,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "chicken-wings",
-    name: "Chicken Wings",
+    name: "Куриные крылышки",
     description: "Куриные крылышки.",
     price: 110000,
     category: "appetizers",
@@ -100,7 +100,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "classic-hot-dog",
-    name: "Classic Hot Dog",
+    name: "Классический хот-дог",
     description: "Классический хот-дог. Классическая сосиска и кетчуп.",
     price: 60000,
     category: "hot-dogs",
@@ -108,7 +108,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "danish-hot-dog",
-    name: "Danish Hot Dog",
+    name: "Датский хот-дог",
     description: "Датский хот-дог.",
     price: 90000,
     category: "hot-dogs",
@@ -116,7 +116,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "bbq-bacon-dog",
-    name: "BBQ & Bacon Hot Dog",
+    name: "Хот-дог барбекю с беконом",
     description: "Барбекю и бекон.",
     price: 100000,
     category: "hot-dogs",
@@ -124,7 +124,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "cheese-bacon-dog",
-    name: "Cheese & Bacon Hot Dog",
+    name: "Хот-дог с сыром и беконом",
     description: "С сыром и беконом.",
     price: 110000,
     category: "hot-dogs",
@@ -132,7 +132,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "jalapeno-cheese-dog",
-    name: "Jalapeno & Cheese Hot Dog",
+    name: "Хот-дог с халапеньо и сыром",
     description: "Халапеньо и сыр.",
     price: 110000,
     category: "hot-dogs",
@@ -140,7 +140,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "cheese-steak-dog",
-    name: "Cheese Steak Dog",
+    name: "Хот-дог чизстейк",
     description: "Стейк хот-дог.",
     price: 130000,
     category: "hot-dogs",
@@ -148,7 +148,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "grilled-chicken-pita",
-    name: "Грильд чикен пита",
+    name: "Курица гриль пита",
     description: "С курицей.",
     price: 130000,
     category: "pitas",
@@ -156,7 +156,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "grilled-pork-pita",
-    name: "Грильд порк пита",
+    name: "Свинина гриль пита",
     description: "Со свининой.",
     price: 120000,
     category: "pitas",
@@ -164,7 +164,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "beef-burger-pita",
-    name: "Биф бургер пита",
+    name: "Бургер пита",
     description: "С котлетой.",
     price: 160000,
     category: "pitas",
@@ -172,7 +172,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "grilled-chicken-box",
-    name: "Grilled Chicken Box",
+    name: "Бокс с курицей гриль",
     description: "Бокс с курицей.",
     price: 170000,
     category: "meat-boxes",
@@ -180,7 +180,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "grilled-pork-box",
-    name: "Grilled Pork Box",
+    name: "Бокс со свининой гриль",
     description: "Бокс со свининой.",
     price: 160000,
     category: "meat-boxes",
@@ -188,7 +188,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "pork-sausage-box",
-    name: "Pork Sausage Box",
+    name: "Бокс со свиными колбасками",
     description: "Бокс со свиными сосисками.",
     price: 120000,
     category: "meat-boxes",
@@ -196,7 +196,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "beef-burger",
-    name: "Beef Burger",
+    name: "Бургер с говядиной",
     description: "Бургер с говяжьей котлетой.",
     price: 170000,
     category: "burgers",
@@ -204,7 +204,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "cheeseburger",
-    name: "Cheeseburger",
+    name: "Чизбургер",
     description: "Чизбургер.",
     price: 180000,
     category: "burgers",
@@ -212,7 +212,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "signature-burger",
-    name: "Signature Burger",
+    name: "Фирменный бургер",
     description: "Фирменный бургер.",
     price: 200000,
     category: "burgers",

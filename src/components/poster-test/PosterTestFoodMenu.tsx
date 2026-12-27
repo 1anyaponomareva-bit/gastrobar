@@ -374,10 +374,13 @@ export function PosterTestFoodMenu() {
     () => [
       { id: "all", label: t("cat_all") },
       ...CATEGORY_ORDER.filter((id) => items.some((item) => item.category === id)).map(
-        (id) => ({ id, label: t(foodCategoryLabelKey(id)) }),
+        (id) => ({
+          id,
+          label: id === "hot-dogs" && lang === "ru" ? "Хот-доги" : t(foodCategoryLabelKey(id)),
+        }),
       ),
     ],
-    [items, t],
+    [items, lang, t],
   );
 
   const visibleItems = useMemo(() => {
