@@ -17,6 +17,7 @@ import {
   foodMenuDisplayName,
   foodSausageOptionLabel,
 } from "@/lib/poster/foodMenuI18n";
+import { foodMenuIngredientPictures } from "@/lib/poster/foodMenuIngredients";
 import { useTranslation } from "@/lib/useTranslation";
 import { readPosterTestFoodSectionFromLocation } from "@/lib/posterTestBonusNav";
 import {
@@ -230,6 +231,25 @@ function MenuCardCartControl({
   );
 }
 
+function DetailIngredientPictures({ itemId }: { itemId: string }) {
+  const { t, lang } = useTranslation();
+  const pictures = foodMenuIngredientPictures(itemId);
+  if (pictures.length === 0) return null;
+
+  return (
+    <div className="detail-ingredients" aria-label={t("recipes_ingredients")}>
+      {pictures.map((picture) => (
+        <img
+          key={picture.id}
+          className="detail-ingredients__pic"
+          src={getAssetUrl(picture.image)}
+          alt={picture.labels[lang]}
+        />
+      ))}
+    </div>
+  );
+}
+
 function HotDogDetailPanel({
   item,
   selectedSausageId,
@@ -251,6 +271,7 @@ function HotDogDetailPanel({
   return (
     <>
       <h2 className="detail-info__title">{foodMenuDisplayName(item, lang)}</h2>
+      <DetailIngredientPictures itemId={item.id} />
       {hasSausage ? (
         <>
           <p className="detail-info__sausage" id="detail-hotdog-sausage-label">

@@ -220,7 +220,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "sauce-mayonnaise",
-    name: "МАЙОНЕЗ",
+    name: "Майонез",
     description: "Соус.",
     price: 20000,
     category: "sauces",
@@ -228,7 +228,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "sauce-ketchup",
-    name: "КЕТЧУП",
+    name: "Кетчуп",
     description: "Соус.",
     price: 20000,
     category: "sauces",
@@ -236,7 +236,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "sauce-mustard",
-    name: "ГОРЧИЦА",
+    name: "Горчица",
     description: "Соус.",
     price: 20000,
     category: "sauces",
@@ -244,7 +244,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "sauce-bbq",
-    name: "БАРБЕКЮ",
+    name: "Барбекю",
     description: "Соус.",
     price: 30000,
     category: "sauces",
@@ -252,7 +252,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "sauce-tomato-herbs",
-    name: "ТОМАТЫ И ТРАВЫ",
+    name: "Томаты и травы",
     description: "Соус.",
     price: 30000,
     category: "sauces",
@@ -260,7 +260,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "sauce-greek",
-    name: "ГРЕЧЕСКИЙ",
+    name: "Греческий",
     description: "Соус.",
     price: 30000,
     category: "sauces",
@@ -268,7 +268,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "sauce-sriracha",
-    name: "ШРИРАЧА",
+    name: "Шрирача",
     description: "Соус.",
     price: 20000,
     category: "sauces",
@@ -276,7 +276,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "sauce-cheese",
-    name: "СЫРНЫЙ",
+    name: "Сырный",
     description: "Соус.",
     price: 30000,
     category: "sauces",
@@ -284,7 +284,7 @@ export const FOOD_MENU_CATALOG: LocalFoodCatalogItem[] = [
   },
   {
     id: "sauce-burger",
-    name: "БУРГЕРНЫЙ",
+    name: "Бургерный",
     description: "Соус.",
     price: 30000,
     category: "sauces",
