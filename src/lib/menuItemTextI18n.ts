@@ -1,5 +1,9 @@
 import type { MenuItem } from "@/data/menu";
 import type { AppLang } from "./i18n";
+import {
+  posterTestBarDisplayDescription,
+  posterTestBarDisplayTaste,
+} from "./poster/posterTestBarI18n";
 
 /** RU: явные подписи к позициям (для пива — не полагаться только на `menu.ts`, чтобы не показывать EN при ru). */
 const DESCS_RU: Record<string, string> = {
@@ -379,6 +383,8 @@ const TASTE_VN: Record<string, string> = {
 };
 
 export function menuItemDisplayDescription(item: MenuItem, lang: AppLang): string {
+  const posterTestDescription = posterTestBarDisplayDescription(item, lang);
+  if (posterTestDescription) return posterTestDescription;
   if (lang === "ru") return DESCS_RU[item.id] ?? item.description;
   if (lang === "en") return DESCS_EN[item.id] ?? item.description;
   if (lang === "vn") return DESCS_VN[item.id] ?? DESCS_EN[item.id] ?? item.description;
@@ -397,6 +403,8 @@ export function menuItemWineListLine(item: MenuItem, lang: AppLang): string {
 }
 
 export function menuItemDisplayTaste(item: MenuItem, lang: AppLang): string | undefined {
+  const posterTestTaste = posterTestBarDisplayTaste(item, lang);
+  if (posterTestTaste) return posterTestTaste;
   if (!item.taste) return undefined;
   if (lang === "ru") return TASTE_RU[item.id] ?? item.taste;
   if (lang === "en") return TASTE_EN[item.id] ?? item.taste;

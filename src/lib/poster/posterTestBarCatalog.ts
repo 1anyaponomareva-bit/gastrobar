@@ -238,6 +238,25 @@ export const POSTER_TEST_INFUSION_NAMES: Record<string, string> = {
   "strawberry-cream": "Клубника",
 };
 
+/** Фото и вкус настоек без сливок/розы — только /poster-test. */
+const POSTER_TEST_INFUSION_LOOK: Record<
+  string,
+  Pick<MenuItem, "image" | "imageList" | "taste" | "description">
+> = {
+  "raspberry-rose": {
+    image: "/menu/poster-test-infusion-raspberry.png",
+    imageList: "/menu/poster-test-infusion-raspberry.png",
+    taste: "малина",
+    description: "Чистая малина — ягодный шот.",
+  },
+  "strawberry-cream": {
+    image: "/menu/poster-test-infusion-strawberry.png",
+    imageList: "/menu/poster-test-infusion-strawberry.png",
+    taste: "клубника",
+    description: "Чистая клубника — ягодный шот.",
+  },
+};
+
 const POSTER_TEST_PRICE_OVERRIDE_IDS = new Set([
   ...POSTER_TEST_COCKTAILS.map((item) => item.id),
   ...POSTER_TEST_BEERS.map((item) => item.id),
@@ -263,10 +282,12 @@ function withPosterPrice(item: MenuItem): MenuItem {
   const withBeerImages = beerImages ? { ...item, ...beerImages } : item;
   const posterName = POSTER_TEST_INFUSION_NAMES[withBeerImages.id];
   const named = posterName ? { ...withBeerImages, name: posterName } : withBeerImages;
-  if (POSTER_TEST_INFUSION_PRICE_IDS.has(named.id)) {
-    return { ...named, price: "60000" };
+  const look = POSTER_TEST_INFUSION_LOOK[named.id];
+  const styled = look ? { ...named, ...look } : named;
+  if (POSTER_TEST_INFUSION_PRICE_IDS.has(styled.id)) {
+    return { ...styled, price: "60000" };
   }
-  return named;
+  return styled;
 }
 
 /** All: cocktails, beer, infusions, wine, spirits, soft drinks. */
