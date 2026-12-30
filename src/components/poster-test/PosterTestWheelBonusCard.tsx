@@ -16,6 +16,8 @@ import { formatWheelCooldownRemaining } from "@/lib/wheel";
 import { POSTER_TEST_BAR_PATH } from "@/lib/posterTestRoutes";
 import { useTranslation } from "@/lib/useTranslation";
 import { PosterTestWheelTestResetButton } from "@/components/poster-test/PosterTestWheelTestResetButton";
+import { PosterTestLuckyWheelPrizeNote } from "@/components/poster-test/PosterTestLuckyWheelPrizeNote";
+import { luckyWheelPrizeDrinkRuleKey } from "@/lib/poster-test-auth/luckyWheelPrizeDrinks";
 import { clearPosterTestWheelClientState, syncPosterTestActiveBonus } from "@/lib/posterTestWheelClientReset";
 
 type WheelStatusResponse = {
@@ -110,12 +112,11 @@ export function PosterTestWheelBonusCard() {
 
   if (bonus && getBonusStatus(bonus) === "active") {
     const title = bonusDisplayTitleT(t, bonus.type as BonusTypeKey, bonus.productId ?? null, lang);
-    const description = bonusDisplayDescriptionT(
-      t,
-      bonus.type as BonusTypeKey,
-      bonus.productId ?? null,
-      lang,
-    );
+    const prizeKind = bonus.type === "wheel_beer" ? "beer" : bonus.type === "wheel_cocktail" ? "cocktail" : null;
+    const prizeRuleKey = luckyWheelPrizeDrinkRuleKey(prizeKind);
+    const description = prizeRuleKey
+      ? t(prizeRuleKey)
+      : bonusDisplayDescriptionT(t, bonus.type as BonusTypeKey, bonus.productId ?? null, lang);
 
     return (
       <div className="poster-test-wheel-bonus-card rounded-[24px] border border-amber-300/25 bg-amber-300/[0.08] p-5">
@@ -124,6 +125,11 @@ export function PosterTestWheelBonusCard() {
         </p>
         <h2 className="mt-2 text-lg font-semibold text-white">{title}</h2>
         <p className="mt-2 text-sm leading-relaxed text-white/65">{description}</p>
+        {prizeKind ? (
+          <div className="mt-2">
+            <PosterTestLuckyWheelPrizeNote prizeKind={prizeKind} showRule={false} />
+          </div>
+        ) : null}
         <p className="mt-3 text-xs text-white/45">
           {t("bonus_card_show_bartender")} · {t("valid_for").replace("{hours}", formatRemainingTime(bonus.expiresAt))}
         </p>

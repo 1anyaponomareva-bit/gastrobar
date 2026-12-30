@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "@/lib/useTranslation";
+import { PosterTestLuckyWheelPrizeNote } from "@/components/poster-test/PosterTestLuckyWheelPrizeNote";
 
 type WinInfo = {
   publicId: string;
@@ -81,6 +82,7 @@ export function PosterTestLuckyWheelStaff({ initialId, initialToken }: { initial
       {win ? (
         <div className="space-y-2 rounded-2xl border border-white/10 bg-white/5 p-3 text-sm">
           <p>{win.publicId} · {win.prizeKind} · {win.status}</p>
+          <PosterTestLuckyWheelPrizeNote prizeKind={win.prizeKind} />
           <p>{win.wonAt} → {win.expiresAt}</p>
           <label className="block text-xs text-white/60">
             {t("lucky_wheel_staff_visit_at")}

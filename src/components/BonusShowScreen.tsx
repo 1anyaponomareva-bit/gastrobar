@@ -15,6 +15,8 @@ import { bonusDisplayTitleT, bonusDisplayDescriptionT } from "@/lib/bonusCopyI18
 import type { BonusTypeKey } from "@/lib/bonusCopy";
 import { useTranslation } from "@/lib/useTranslation";
 import { useActiveBonusStorageKey } from "@/components/ActiveBonusStorageKeyContext";
+import { PosterTestLuckyWheelPrizeNote } from "@/components/poster-test/PosterTestLuckyWheelPrizeNote";
+import { luckyWheelPrizeDrinkRuleKey } from "@/lib/poster-test-auth/luckyWheelPrizeDrinks";
 
 const HOLD_DURATION_MS = 1800; // 1.8 сек long press
 
@@ -24,9 +26,20 @@ export function BonusShowScreen({ bonus: initialBonus, onClose }: Props) {
   const { t, lang } = useTranslation();
   const activeBonusStorageKey = useActiveBonusStorageKey();
   const [bonus, setBonus] = useState(initialBonus);
+  const [posterTestPage, setPosterTestPage] = useState(false);
   const status = getBonusStatus(bonus);
   const title = bonusDisplayTitleT(t, bonus.type as BonusTypeKey, bonus.productId ?? null, lang);
-  const description = bonusDisplayDescriptionT(t, bonus.type as BonusTypeKey, bonus.productId ?? null, lang);
+  const posterTestPrize = posterTestPage
+    ? bonus.type === "wheel_beer"
+      ? "beer"
+      : bonus.type === "wheel_cocktail"
+        ? "cocktail"
+        : null
+    : null;
+  const posterTestPrizeRule = luckyWheelPrizeDrinkRuleKey(posterTestPrize);
+  const description = posterTestPrizeRule
+    ? t(posterTestPrizeRule)
+    : bonusDisplayDescriptionT(t, bonus.type as BonusTypeKey, bonus.productId ?? null, lang);
   const statusLabel =
     status === "active" ? t("bonus_status_active") : status === "redeemed" ? t("bonus_status_redeemed") : t("bonus_status_expired");
   const [holdProgress, setHoldProgress] = useState(0);
@@ -35,6 +48,10 @@ export function BonusShowScreen({ bonus: initialBonus, onClose }: Props) {
   const holdTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const isActive = status === "active";
+
+  useEffect(() => {
+    setPosterTestPage(window.location.pathname.startsWith("/poster-test"));
+  }, []);
 
   useEffect(() => {
     const current = getCurrentBonus(activeBonusStorageKey);
@@ -164,6 +181,11 @@ export function BonusShowScreen({ bonus: initialBonus, onClose }: Props) {
             <p className="mt-3 text-center text-[15px] leading-relaxed text-white/78">
               {description}
             </p>
+            {posterTestPrize ? (
+              <div className="mt-2 text-center">
+                <PosterTestLuckyWheelPrizeNote prizeKind={posterTestPrize} showRule={false} />
+              </div>
+            ) : null}
             <p className="mt-1.5 text-center text-xs text-amber-500/70">
               {t("bonus_card_valid")}
             </p>

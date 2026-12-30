@@ -2,6 +2,7 @@
 
 import { formatWheelCooldownRemaining } from "@/lib/wheel";
 import { useTranslation } from "@/lib/useTranslation";
+import { PosterTestLuckyWheelPrizeNote } from "@/components/poster-test/PosterTestLuckyWheelPrizeNote";
 
 export type PosterTestWinTicket = {
   publicId: string;
@@ -73,6 +74,7 @@ export function PosterTestLuckyWheelResult({
           <p>
             {t("lucky_wheel_status")}: {t(statusKey(win.status))}
           </p>
+          <PosterTestLuckyWheelPrizeNote prizeKind={win.prizeKind} />
           <p className="text-white/60">{t("lucky_wheel_redeem_place")}</p>
           {win.confirmToken ? (
             <div className="flex justify-center rounded-2xl bg-white p-3">

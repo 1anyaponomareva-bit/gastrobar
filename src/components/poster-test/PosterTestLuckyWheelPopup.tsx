@@ -246,6 +246,7 @@ export function PosterTestLuckyWheelPopup({
                   <p className="mt-2 text-xs leading-relaxed text-white/45">
                     {testMode ? t("poster_test_wheel_test_mode") : t("lucky_wheel_limits_notice")}
                   </p>
+                  <p className="mt-2 text-xs leading-relaxed text-white/45">{t("lucky_wheel_prize_limits_notice")}</p>
                 </div>
               ) : null}
               <PosterTestLuckyWheel
