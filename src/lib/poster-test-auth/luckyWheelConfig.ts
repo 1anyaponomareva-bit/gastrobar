@@ -5,7 +5,8 @@ import {
 
 /**
  * Poster-test Lucky Wheel defaults for the current owner economy.
- * Percentage discounts are on and drop more often than free items.
+ * Percentage discounts are on, cost nothing against the discount money cap,
+ * and drop more often than free items. Daily discount counts stay capped.
  * Jackpot stays off and cannot be selected.
  * Default weights are starting values, not owner-approved final odds.
  */
@@ -89,19 +90,19 @@ export const LUCKY_WHEEL_DEFAULT_CONFIG: LuckyWheelConfig = {
   cocktailWeeklyLimit: 3,
   cocktailDailyLimit: 1,
   cocktailCostVnd: 30_000,
-  weightMimo: 42,
+  weightMimo: 37,
   weightTincture: 3,
-  weightDiscountCocktail: 3,
+  weightDiscountCocktail: 7,
   weightBeer: 2,
-  weightNoBonus: 42,
-  weightDiscountTincture: 6,
+  weightNoBonus: 37,
+  weightDiscountTincture: 12,
   weightCocktail: 1,
   weightJackpot: 0,
   discountEnabled: true,
-  discountCocktailDailyLimit: 1,
-  discountTinctureDailyLimit: 2,
-  discountCocktailCostVnd: 70_000,
-  discountTinctureCostVnd: 30_000,
+  discountCocktailDailyLimit: 4,
+  discountTinctureDailyLimit: 8,
+  discountCocktailCostVnd: 0,
+  discountTinctureCostVnd: 0,
   discountFinancialLimitVnd: 70_000,
   discountCocktailDrinks: [...LUCKY_WHEEL_DISCOUNT_COCKTAIL_DRINK_IDS],
   discountTinctureDrinks: [...LUCKY_WHEEL_DISCOUNT_TINCTURE_DRINK_IDS],

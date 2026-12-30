@@ -85,7 +85,7 @@ export function luckyWheelSectorWeights(
     config.discountEnabled &&
     config.weightDiscountCocktail > 0 &&
     day.issuedDiscountCocktail < config.discountCocktailDailyLimit &&
-    day.discountCostVnd + config.discountCocktailCostVnd <= config.discountFinancialLimitVnd
+    luckyWheelDiscountFitsFinancialLimit(day, config)
   ) {
     weights[2] = config.weightDiscountCocktail;
   }
@@ -105,7 +105,7 @@ export function luckyWheelSectorWeights(
     config.discountEnabled &&
     config.weightDiscountTincture > 0 &&
     day.issuedDiscountTincture < config.discountTinctureDailyLimit &&
-    day.discountCostVnd + config.discountTinctureCostVnd <= config.discountFinancialLimitVnd
+    luckyWheelDiscountFitsFinancialLimit(day, config)
   ) {
     weights[5] = config.weightDiscountTincture;
   }
@@ -157,6 +157,17 @@ export function pickLuckyWheelSector(weights: number[], random01: number): numbe
   return 0;
 }
 
+/** Owner-confirmed: a −50% discount costs nothing against the money cap. Daily count caps still apply. */
+export const LUCKY_WHEEL_DISCOUNT_FINANCIAL_COST_VND = 0;
+
+export function luckyWheelDiscountFitsFinancialLimit(
+  _day: LuckyWheelDayState,
+  config: LuckyWheelConfig,
+): boolean {
+  // Cost is 0, so leftover money from earlier discount pricing cannot block the daily count caps.
+  return LUCKY_WHEEL_DISCOUNT_FINANCIAL_COST_VND <= config.discountFinancialLimitVnd;
+}
+
 export function costForLuckyWheelPrize(kind: LuckyWheelPrizeKind, config: LuckyWheelConfig): number {
   switch (kind) {
     case "tincture":
@@ -166,9 +177,8 @@ export function costForLuckyWheelPrize(kind: LuckyWheelPrizeKind, config: LuckyW
     case "cocktail":
       return config.cocktailCostVnd;
     case "discount_cocktail":
-      return config.discountCocktailCostVnd;
     case "discount_tincture":
-      return config.discountTinctureCostVnd;
+      return LUCKY_WHEEL_DISCOUNT_FINANCIAL_COST_VND;
     case "jackpot":
       return config.jackpotAmountVnd;
   }
@@ -194,11 +204,11 @@ export function applyLuckyWheelPick(
   }
   if (pick.prizeKind === "discount_cocktail") {
     nextDay.issuedDiscountCocktail += 1;
-    nextDay.discountCostVnd += pick.costVnd;
+    nextDay.discountCostVnd += LUCKY_WHEEL_DISCOUNT_FINANCIAL_COST_VND;
   }
   if (pick.prizeKind === "discount_tincture") {
     nextDay.issuedDiscountTincture += 1;
-    nextDay.discountCostVnd += pick.costVnd;
+    nextDay.discountCostVnd += LUCKY_WHEEL_DISCOUNT_FINANCIAL_COST_VND;
   }
   if (pick.prizeKind === "jackpot") {
     nextDay.jackpotIssued += 1;
