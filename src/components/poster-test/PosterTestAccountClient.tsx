@@ -4,7 +4,6 @@ import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { PosterTestOrderHistory } from "@/components/poster-test/PosterTestOrderHistory";
 import { usePosterTestAuth } from "@/components/poster-test/PosterTestAuthProvider";
-import { PosterTestBeerClubCard } from "@/components/poster-test/PosterTestBeerClubCard";
 import { PosterTestWheelBonusCard } from "@/components/poster-test/PosterTestWheelBonusCard";
 import type { PosterTestUser } from "@/lib/poster-test-auth/types";
 import { POSTER_TEST_ACCOUNT_PATH } from "@/lib/posterTestRoutes";
@@ -57,9 +56,8 @@ export function PosterTestAccountClient({ user }: { user: PosterTestUser }) {
         <h1 id="poster-test-bonuses-title" className="poster-test-account-bonuses__title">
           <span aria-hidden="true">🎁</span> {t("poster_test_my_bonuses")}
         </h1>
-        <div className="poster-test-account-bonuses__card space-y-4">
+        <div className="poster-test-account-bonuses__card">
           <PosterTestWheelBonusCard />
-          <PosterTestBeerClubCard variant="full" />
         </div>
       </section>
 
