@@ -323,11 +323,15 @@ function HotDogDetailPanel({
   );
 }
 
-export function PosterTestFoodMenu() {
+export function PosterTestFoodMenu({
+  items,
+  loadError = null,
+}: {
+  items: PosterFoodMenuItem[];
+  loadError?: string | null;
+}) {
   const { t, lang } = useTranslation();
   const { addItemToCart, cartItems, updateCartQuantity } = usePosterTestCart();
-  const [items, setItems] = useState<PosterFoodMenuItem[]>([]);
-  const [loadError, setLoadError] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [detailItem, setDetailItem] = useState<PosterFoodMenuItem | null>(null);
   const [selectedSausageId, setSelectedSausageId] = useState("standard-pork");
@@ -345,37 +349,6 @@ export function PosterTestFoodMenu() {
     if (section === "all" || CATEGORY_ORDER.includes(section as (typeof CATEGORY_ORDER)[number])) {
       setActiveCategory(section);
     }
-  }, []);
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      try {
-        const response = await fetch("/api/poster-test/menu?venue=food", { cache: "no-store" });
-        const data = await response.json();
-        if (cancelled) return;
-
-        if (!data.success) {
-          setLoadError(data.errorText ?? data.error ?? "Failed to load Poster menu");
-          setItems([]);
-          return;
-        }
-
-        setItems(Array.isArray(data.items) ? data.items : []);
-        setLoadError(null);
-      } catch (err) {
-        if (!cancelled) {
-          setLoadError(err instanceof Error ? err.message : String(err));
-          setItems([]);
-        }
-      }
-    }
-
-    void load();
-    return () => {
-      cancelled = true;
-    };
   }, []);
 
   useEffect(() => {
