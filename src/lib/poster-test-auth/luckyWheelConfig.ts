@@ -114,7 +114,7 @@ export const LUCKY_WHEEL_DEFAULT_CONFIG: LuckyWheelConfig = {
   businessStartHour: 12,
   businessDurationHours: 14,
   spinCooldownHours: 16,
-  winExpiryHours: 24,
+  winExpiryHours: 2,
 };
 
 function asInt(value: unknown, fallback: number, min = 0): number {

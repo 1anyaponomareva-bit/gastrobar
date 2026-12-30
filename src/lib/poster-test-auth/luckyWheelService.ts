@@ -182,9 +182,29 @@ export async function getLuckyWheelStatus(
     canSpin: testMode ? true : promotionOpen && msUntilNextSpin === 0,
     msUntilNextSpin: testMode ? 0 : msUntilNextSpin,
     promotionOpen,
-    lastResult: parseOutcome(data.wheel_last_result),
+    lastResult: overlayLatestWinOnOutcome(parseOutcome(data.wheel_last_result), latestWin),
     activeWin,
     latestWin,
+  };
+}
+
+function overlayLatestWinOnOutcome(
+  lastResult: LuckyWheelOutcome | null,
+  latestWin: LuckyWheelWinView | null,
+): LuckyWheelOutcome | null {
+  if (!lastResult?.win || !latestWin) return lastResult;
+  if (lastResult.win.publicId !== latestWin.publicId && lastResult.win.winId !== latestWin.winId) {
+    return lastResult;
+  }
+  return {
+    ...lastResult,
+    win: {
+      ...lastResult.win,
+      expiresAt: latestWin.expiresAt,
+      status: latestWin.status,
+      redeemed: latestWin.redeemed,
+      confirmToken: lastResult.win.confirmToken || latestWin.confirmToken,
+    },
   };
 }
 

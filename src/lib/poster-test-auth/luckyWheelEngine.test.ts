@@ -56,6 +56,7 @@ describe("lucky wheel new economy", () => {
     assert.ok(weights[0] + weights[4] > discountWeight + freeWeight);
     assert.equal(weights[7], 0);
     assert.equal(LUCKY_WHEEL_DEFAULT_CONFIG.jackpotEnabled, false);
+    assert.equal(LUCKY_WHEEL_DEFAULT_CONFIG.winExpiryHours, 2);
   });
 
   it("caps daily discounts at 8 infusion and 4 cocktail, counting discount cost as 0", () => {
