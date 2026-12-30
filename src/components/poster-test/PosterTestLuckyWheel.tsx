@@ -1,17 +1,20 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { motion, useMotionValue, animate } from "framer-motion";
 import { LUCKY_WHEEL_SECTORS } from "@/lib/poster-test-auth/luckyWheelConfig";
+import {
+  luckyWheelLandingRotation,
+  luckyWheelResolveSegmentIndex,
+  luckyWheelSegmentIndexAtPointer,
+} from "@/lib/poster-test-auth/luckyWheelEngine";
 import { useTranslation } from "@/lib/useTranslation";
 
-const N = 8;
 const SIZE = 320;
 const CX = 160;
 const CY = 160;
 const RIM = 154;
 const INNER = 138;
-const HUB = 42;
 const RED = "#8E1520";
 const CREAM = "#F3E6D0";
 const GOLD = "#C9A24A";
@@ -41,7 +44,7 @@ function labelLines(text: string): string[] {
 }
 
 type Props = {
-  spinSession: { id: number; segmentIndex: number } | null;
+  spinSession: { id: number; segmentIndex: number; segmentId?: string } | null;
   spinActive: boolean;
   onSpinComplete: () => void;
   onSpinClick: () => void;
@@ -61,16 +64,22 @@ export function PosterTestLuckyWheel({
   const rotation = useMotionValue(0);
   const lastRotationRef = useRef(0);
   const completedRef = useRef<number | null>(null);
+  const onSpinCompleteRef = useRef(onSpinComplete);
+  const [landedSectorIndex, setLandedSectorIndex] = useState<number | null>(null);
+  const sessionId = spinSession?.id ?? 0;
+  const segmentIndex = spinSession
+    ? luckyWheelResolveSegmentIndex(spinSession.segmentIndex, spinSession.segmentId)
+    : 0;
+
+  onSpinCompleteRef.current = onSpinComplete;
 
   useEffect(() => {
-    if (!spinActive || !spinSession) return;
-    const sessionId = spinSession.id;
+    if (!spinActive || sessionId <= 0) return;
     completedRef.current = null;
-    const targetMod = ((-spinSession.segmentIndex * 45) % 360 + 360) % 360;
-    const prevMod = ((lastRotationRef.current % 360) + 360) % 360;
-    let delta = (targetMod - prevMod + 360) % 360;
-    if (delta === 0) delta = 360;
-    const target = lastRotationRef.current + 5 * 360 + delta;
+    setLandedSectorIndex(null);
+    const current = rotation.get();
+    const from = Number.isFinite(current) ? current : lastRotationRef.current;
+    const target = luckyWheelLandingRotation(from, segmentIndex);
     let cancelled = false;
     const controls = animate(rotation, target, {
       duration: 5.4,
@@ -80,17 +89,23 @@ export function PosterTestLuckyWheel({
         completedRef.current = sessionId;
         rotation.set(target);
         lastRotationRef.current = target;
-        onSpinComplete();
+        const landed = luckyWheelSegmentIndexAtPointer(target);
+        setLandedSectorIndex(landed);
+        onSpinCompleteRef.current();
       },
     });
     return () => {
       cancelled = true;
       controls.stop();
     };
-  }, [spinActive, spinSession, rotation, onSpinComplete]);
+  }, [spinActive, sessionId, segmentIndex, rotation]);
 
   return (
-    <div className="relative mx-auto" style={{ width: "min(92vw, 360px)", height: "min(92vw, 360px)" }}>
+    <div
+      className="relative mx-auto"
+      style={{ width: "min(92vw, 360px)", height: "min(92vw, 360px)" }}
+      data-landed-sector={landedSectorIndex ?? ""}
+    >
       <div className="absolute left-1/2 top-0 z-30 w-7 -translate-x-1/2" aria-hidden>
         <svg viewBox="0 0 28 22" className="h-auto w-full">
           <path d="M14 21 L3 3 H25 Z" fill={GOLD} />

@@ -240,6 +240,52 @@ export function msUntilNextLuckyWheelSpin(lastSpinAt: number, now: number, coold
   return Math.max(0, lastSpinAt + cooldownHours * 60 * 60 * 1000 - now);
 }
 
+export const LUCKY_WHEEL_SECTOR_DEG = 45;
+export const LUCKY_WHEEL_FULL_TURNS = 5;
+
+export function luckyWheelNormalizeSegmentIndex(segmentIndex: number): number {
+  const count = LUCKY_WHEEL_SECTORS.length;
+  if (!Number.isFinite(segmentIndex)) return 0;
+  return ((Math.round(segmentIndex) % count) + count) % count;
+}
+
+export function luckyWheelSegmentIndexForId(segmentId: string | null | undefined): number | null {
+  const sector = LUCKY_WHEEL_SECTORS.find((item) => item.id === segmentId);
+  return sector ? sector.index : null;
+}
+
+export function luckyWheelResolveSegmentIndex(
+  segmentIndex: number | null | undefined,
+  segmentId?: string | null,
+): number {
+  const fromId = luckyWheelSegmentIndexForId(segmentId);
+  if (fromId !== null) return fromId;
+  return luckyWheelNormalizeSegmentIndex(Number(segmentIndex ?? 0));
+}
+
+export function luckyWheelTargetMod(segmentIndex: number): number {
+  const index = luckyWheelNormalizeSegmentIndex(segmentIndex);
+  return ((-index * LUCKY_WHEEL_SECTOR_DEG) % 360 + 360) % 360;
+}
+
+export function luckyWheelLandingRotation(
+  currentRotationDeg: number,
+  segmentIndex: number,
+  fullTurns = LUCKY_WHEEL_FULL_TURNS,
+): number {
+  const targetMod = luckyWheelTargetMod(segmentIndex);
+  const prevMod = ((currentRotationDeg % 360) + 360) % 360;
+  let delta = (targetMod - prevMod + 360) % 360;
+  if (delta === 0) delta = 360;
+  return currentRotationDeg + fullTurns * 360 + delta;
+}
+
+export function luckyWheelSegmentIndexAtPointer(rotationDeg: number): number {
+  const count = LUCKY_WHEEL_SECTORS.length;
+  const mod = ((rotationDeg % 360) + 360) % 360;
+  return Math.round(((360 - mod) % 360) / LUCKY_WHEEL_SECTOR_DEG) % count;
+}
+
 export function pickWeeklyCocktailDays(randomValues: number[]): number[] {
   const days = [1, 2, 3, 4, 5, 6, 7];
   const chosen: number[] = [];

@@ -8,6 +8,9 @@ import {
   emptyLuckyWheelWeek,
   luckyWheelSectorWeights,
   msUntilNextLuckyWheelSpin,
+  luckyWheelLandingRotation,
+  luckyWheelResolveSegmentIndex,
+  luckyWheelSegmentIndexAtPointer,
   luckyWheelTesterSectorWeights,
   pickWeeklyCocktailDays,
   simulateLuckyWheelPick,
@@ -138,5 +141,18 @@ describe("lucky wheel new economy", () => {
       0,
     );
     assert.equal(early[1], 0);
+  });
+
+  it("lands each later spin on the API sector under the top pointer", () => {
+    let rotation = 0;
+    const sequence = [0, 4, 4, 0, 4, 0, 1, 4];
+    for (const segmentIndex of sequence) {
+      rotation = luckyWheelLandingRotation(rotation, segmentIndex);
+      assert.equal(luckyWheelSegmentIndexAtPointer(rotation), segmentIndex);
+    }
+    rotation = luckyWheelLandingRotation(rotation, 1);
+    assert.equal(luckyWheelSegmentIndexAtPointer(rotation), 1);
+    assert.equal(luckyWheelResolveSegmentIndex(0, "tincture"), 1);
+    assert.equal(luckyWheelResolveSegmentIndex(1, "mimo"), 0);
   });
 });

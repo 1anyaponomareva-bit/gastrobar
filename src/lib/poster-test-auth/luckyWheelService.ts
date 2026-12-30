@@ -16,6 +16,7 @@ import {
 } from "@/lib/poster-test-auth/luckyWheelConfig";
 import {
   costForLuckyWheelPrize,
+  luckyWheelResolveSegmentIndex,
   luckyWheelTesterSectorWeights,
   msUntilNextLuckyWheelSpin,
   pickLuckyWheelSector,
@@ -117,7 +118,7 @@ function parseOutcome(raw: unknown): LuckyWheelOutcome | null {
   const data = raw as Record<string, unknown>;
   const winRaw = data.win && typeof data.win === "object" ? (data.win as Record<string, unknown>) : null;
   return {
-    segmentIndex: Number(data.segmentIndex ?? 0) || 0,
+    segmentIndex: luckyWheelResolveSegmentIndex(Number(data.segmentIndex), String(data.segmentId ?? "")),
     segmentId: String(data.segmentId ?? "mimo"),
     prizeKind: (data.prizeKind as LuckyWheelPrizeKind | null) ?? null,
     isLoss: data.isLoss === true || !data.prizeKind,

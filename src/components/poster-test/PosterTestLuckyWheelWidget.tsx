@@ -122,15 +122,19 @@ export function PosterTestLuckyWheelWidget() {
     setWheelOpen(true);
   };
 
-  const handleCloseWheel = () => {
+  const handleCloseWheel = useCallback(() => {
     setWheelOpen(false);
     void refreshWheelStatus();
-  };
+  }, [refreshWheelStatus]);
 
-  const handleCloseMyBonuses = () => {
+  const handleCloseMyBonuses = useCallback(() => {
     setMyBonusesOpen(false);
     void refreshWheelStatus();
-  };
+  }, [refreshWheelStatus]);
+
+  const handleWheelStatusChange = useCallback(() => {
+    void refreshWheelStatus();
+  }, [refreshWheelStatus]);
 
   const handleTestResetWheel = useCallback(async () => {
     if (!wheelTestMode || resettingWheel) return;
@@ -172,7 +176,7 @@ export function PosterTestLuckyWheelWidget() {
             <PosterTestLuckyWheelPopup
               isOpen={wheelOpen}
               onClose={handleCloseWheel}
-              onStatusChange={() => void refreshWheelStatus()}
+              onStatusChange={handleWheelStatusChange}
               testMode={wheelTestMode}
               onTestReset={handleTestResetWheel}
             />
