@@ -1,6 +1,7 @@
 import { createHmac, randomBytes, timingSafeEqual } from "crypto";
 import { cookies } from "next/headers";
 import type { PosterTestSessionPayload } from "@/lib/poster-test-auth/types";
+import { POSTER_TEST_ACCOUNT_PATH, sanitizePosterTestReturnTo } from "@/lib/posterTestRoutes";
 
 export const POSTER_TEST_SESSION_COOKIE = "poster_test_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 24 * 30;
@@ -75,8 +76,8 @@ export function parseOAuthState(state: string | null): { returnTo: string } | nu
   if (!state) return null;
   try {
     const parsed = JSON.parse(decodeBase64Url(state)) as { returnTo?: string };
-    const returnTo = typeof parsed.returnTo === "string" ? parsed.returnTo : "/poster-test/account";
-    if (!returnTo.startsWith("/poster-test")) return { returnTo: "/poster-test/account" };
+    const returnTo =
+      typeof parsed.returnTo === "string" ? sanitizePosterTestReturnTo(parsed.returnTo) : POSTER_TEST_ACCOUNT_PATH;
     return { returnTo };
   } catch {
     return null;

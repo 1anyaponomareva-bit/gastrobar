@@ -4,10 +4,14 @@ import { PosterTestBottomNav } from "@/components/poster-test/PosterTestBottomNa
 import { PosterTestLoginScreen } from "@/components/poster-test/PosterTestLoginScreen";
 import { getPosterTestSessionUserId } from "@/lib/poster-test-auth/session";
 import { getPosterTestUserById } from "@/lib/poster-test-auth/userService";
-import { POSTER_TEST_ACCOUNT_PATH, POSTER_TEST_LOGIN_PATH } from "@/lib/posterTestRoutes";
+import {
+  POSTER_TEST_ACCOUNT_PATH,
+  POSTER_TEST_LOGIN_PATH,
+  sanitizePosterTestReturnTo,
+} from "@/lib/posterTestRoutes";
 
 export const metadata: Metadata = {
-  title: "Вход — Poster test",
+  title: "Вход — GASTROBAR",
   robots: { index: false, follow: false },
 };
 
@@ -36,16 +40,13 @@ function formatLoginError(error: string): string {
   }
 }
 
-export default async function PosterTestLoginPage({
+export default async function GuestLoginPage({
   searchParams,
 }: {
   searchParams: Promise<{ returnTo?: string; error?: string }>;
 }) {
   const params = await searchParams;
-  const returnTo =
-    params.returnTo && params.returnTo.startsWith("/poster-test")
-      ? params.returnTo
-      : POSTER_TEST_ACCOUNT_PATH;
+  const returnTo = sanitizePosterTestReturnTo(params.returnTo);
 
   const userId = await getPosterTestSessionUserId();
   if (userId) {

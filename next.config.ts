@@ -12,10 +12,16 @@ const nextConfig: NextConfig = {
     "/api/orders/[id]/pdf": ["./public/fonts/**/*"],
   },
   /**
-   * /food stays on this site. /schedule is a separate Vercel project.
-   * fallback runs only when this app has no matching page, so the homepage,
-   * /staff, /kitchen and /food are left untouched.
+   * Guest menu lives at `/`, `/bar`, `/food`. Old `/poster-test` URLs redirect
+   * onto those clean paths so saved links and QR codes keep working.
+   * /schedule is a separate Vercel project.
    */
+  async redirects() {
+    return [
+      { source: "/poster-test", destination: "/", permanent: true },
+      { source: "/poster-test/:path*", destination: "/:path*", permanent: true },
+    ];
+  },
   async rewrites() {
     // beforeFiles runs before the prerendered homepage, so gastrofood.vn/ is the
     // menu stub instead of the cached «Еда / Бар» page. Host-keyed: gastrotruck.org `/` stays static.
@@ -28,7 +34,6 @@ const nextConfig: NextConfig = {
     }));
     return {
       beforeFiles: stubRewrites,
-      afterFiles: [{ source: "/food", destination: "/food/index.html" }],
       fallback: [
         { source: "/schedule", destination: "https://gastrofood-schedule.vercel.app/schedule" },
         { source: "/schedule/:path*", destination: "https://gastrofood-schedule.vercel.app/schedule/:path*" },

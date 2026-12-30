@@ -3,11 +3,7 @@ import { PosterTestBottomNav } from "@/components/poster-test/PosterTestBottomNa
 import { PosterTestFoodMenu } from "@/components/poster-test/PosterTestFoodMenu";
 
 export const metadata: Metadata = {
-  title: "GASTROFOOD — Menu (test)",
-  robots: {
-    index: false,
-    follow: false,
-  },
+  title: "GASTROFOOD — Menu",
 };
 
 export default function PosterTestFoodPage() {

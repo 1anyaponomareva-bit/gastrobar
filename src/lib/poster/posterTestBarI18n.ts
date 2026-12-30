@@ -1,4 +1,5 @@
 import type { AppLang } from "@/lib/i18n";
+import { isPosterTestPath } from "@/lib/posterTestRoutes";
 import { POSTER_TEST_INFUSION_NAMES } from "./posterTestBarCatalog";
 
 /** EN/VN titles for poster-test infusions whose Russian names were shortened. */
@@ -134,7 +135,7 @@ const POSTER_TEST_BAR_TITLES: Record<string, { ru: string; en: string; vn: strin
 };
 
 function isPosterTestUi(): boolean {
-  return typeof window !== "undefined" && window.location.pathname.startsWith("/poster-test");
+  return typeof window !== "undefined" && isPosterTestPath(window.location.pathname);
 }
 
 function isPosterTestShortInfusion(item: { id: string; name: string }): boolean {

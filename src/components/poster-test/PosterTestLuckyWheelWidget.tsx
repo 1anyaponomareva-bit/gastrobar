@@ -13,7 +13,7 @@ import {
   getActiveBonus,
   type Bonus,
 } from "@/services/bonusService";
-import { POSTER_TEST_LOGIN_PATH } from "@/lib/posterTestRoutes";
+import { POSTER_TEST_LOGIN_PATH, POSTER_TEST_ROOT } from "@/lib/posterTestRoutes";
 import { posterTestUserCanSpinWheel } from "@/lib/posterTestWheelScope";
 import {
   clearPosterTestWheelClientState,
@@ -99,7 +99,7 @@ export function PosterTestLuckyWheelWidget() {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("wheel");
     const nextQuery = params.toString();
-    const path = pathname ?? "/poster-test";
+    const path = pathname ?? POSTER_TEST_ROOT;
     router.replace(nextQuery ? `${path}?${nextQuery}` : path);
   }, [
     activeBonusStorageKey,
@@ -113,7 +113,7 @@ export function PosterTestLuckyWheelWidget() {
 
   const handleFabClick = () => {
     if (!posterTestUserCanSpinWheel(user)) {
-      const path = pathname ?? "/poster-test";
+      const path = pathname ?? POSTER_TEST_ROOT;
       const returnTo = buildWheelLoginReturnTo(path, searchParams?.toString() ?? "");
       router.push(`${POSTER_TEST_LOGIN_PATH}?returnTo=${encodeURIComponent(returnTo)}`);
       return;

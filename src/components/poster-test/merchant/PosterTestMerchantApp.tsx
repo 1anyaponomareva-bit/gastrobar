@@ -8,7 +8,7 @@ import { PosterTestLuckyWheelAdmin } from "@/components/poster-test/merchant/Pos
 import { PosterTestLuckyWheelStaff } from "@/components/poster-test/merchant/PosterTestLuckyWheelStaff";
 import { formatVnd } from "@/lib/poster/posterTestCartHelpers";
 import type { PosterTestOrder, PosterTestOrderStatus } from "@/lib/poster-test-auth/types";
-import { POSTER_TEST_LOGIN_PATH } from "@/lib/posterTestRoutes";
+import { POSTER_TEST_LOGIN_PATH, POSTER_TEST_MERCHANT_PATH } from "@/lib/posterTestRoutes";
 import { useTranslation } from "@/lib/useTranslation";
 import "./poster-test-merchant.css";
 
@@ -191,7 +191,7 @@ export function PosterTestMerchantApp() {
     return result;
   }, [orders]);
 
-  const loginHref = `${POSTER_TEST_LOGIN_PATH}?returnTo=${encodeURIComponent("/poster-test/merchant")}`;
+  const loginHref = `${POSTER_TEST_LOGIN_PATH}?returnTo=${encodeURIComponent(POSTER_TEST_MERCHANT_PATH)}`;
 
   if (loading) {
     return (

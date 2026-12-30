@@ -2,7 +2,12 @@
 
 import Link from "next/link";
 import type { PosterTestUser } from "@/lib/poster-test-auth/types";
-import { POSTER_TEST_ACCOUNT_PATH, POSTER_TEST_ROOT } from "@/lib/posterTestRoutes";
+import {
+  POSTER_TEST_ACCOUNT_PATH,
+  POSTER_TEST_LOGIN_PATH,
+  POSTER_TEST_ROOT,
+  posterTestUserPath,
+} from "@/lib/posterTestRoutes";
 
 type Viewer = Pick<
   PosterTestUser,
@@ -24,7 +29,7 @@ export function PosterTestUserQrClient({
       <div className="mx-auto flex min-h-[60vh] max-w-md flex-col justify-center px-4 text-center text-white">
         <p className="text-sm text-white/60">Войдите, чтобы открыть персональную страницу.</p>
         <Link
-          href={`/poster-test/login?returnTo=${encodeURIComponent(`/poster-test/u/${profile.qrSlug}`)}`}
+          href={`${POSTER_TEST_LOGIN_PATH}?returnTo=${encodeURIComponent(posterTestUserPath(profile.qrSlug))}`}
           className="mt-4 rounded-2xl bg-amber-300 px-5 py-3 text-sm font-semibold text-black"
         >
           Войти

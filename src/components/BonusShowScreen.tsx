@@ -16,6 +16,7 @@ import type { BonusTypeKey } from "@/lib/bonusCopy";
 import { useTranslation } from "@/lib/useTranslation";
 import { useActiveBonusStorageKey } from "@/components/ActiveBonusStorageKeyContext";
 import { PosterTestLuckyWheelPrizeNote } from "@/components/poster-test/PosterTestLuckyWheelPrizeNote";
+import { isPosterTestPath } from "@/lib/posterTestRoutes";
 import {
   luckyWheelPrizeDrinkRuleKey,
   luckyWheelPrizeKindFromBonusType,
@@ -47,7 +48,7 @@ export function BonusShowScreen({ bonus: initialBonus, onClose }: Props) {
   const isActive = status === "active";
 
   useEffect(() => {
-    setPosterTestPage(window.location.pathname.startsWith("/poster-test"));
+    setPosterTestPage(isPosterTestPath(window.location.pathname));
   }, []);
 
   useEffect(() => {

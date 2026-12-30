@@ -4,6 +4,7 @@ import {
   getGoogleOAuthConfig,
 } from "@/lib/poster-test-auth/oauth";
 import { createOAuthState } from "@/lib/poster-test-auth/session";
+import { POSTER_TEST_ACCOUNT_PATH, sanitizePosterTestReturnTo } from "@/lib/posterTestRoutes";
 
 export const runtime = "nodejs";
 
@@ -25,8 +26,8 @@ export async function GET(request: Request) {
   }
 
   const url = new URL(request.url);
-  const returnTo = url.searchParams.get("returnTo") ?? "/poster-test/account";
-  const safeReturnTo = returnTo.startsWith("/poster-test") ? returnTo : "/poster-test/account";
+  const returnTo = url.searchParams.get("returnTo") ?? POSTER_TEST_ACCOUNT_PATH;
+  const safeReturnTo = sanitizePosterTestReturnTo(returnTo);
   const authUrl = buildGoogleAuthUrl({
     redirectUri: getRedirectUri(request),
     state: createOAuthState(safeReturnTo),

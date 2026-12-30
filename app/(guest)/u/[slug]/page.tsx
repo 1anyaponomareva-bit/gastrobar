@@ -5,11 +5,11 @@ import { getPosterTestSessionUserId } from "@/lib/poster-test-auth/session";
 import { getPosterTestUserById, getPosterTestUserByQrSlug } from "@/lib/poster-test-auth/userService";
 
 export const metadata: Metadata = {
-  title: "QR гостя — Poster test",
+  title: "QR гостя — GASTROBAR",
   robots: { index: false, follow: false },
 };
 
-export default async function PosterTestUserQrPage({
+export default async function GuestUserQrPage({
   params,
 }: {
   params: Promise<{ slug: string }>;

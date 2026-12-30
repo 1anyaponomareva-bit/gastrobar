@@ -21,7 +21,7 @@ export async function GET(request: Request) {
     return NextResponse.json({ success: false, message: "Win not found" }, { status: 404 });
   }
 
-  const target = `${url.origin}/poster-test/merchant?win=${encodeURIComponent(publicId)}&token=${encodeURIComponent(token)}`;
+  const target = `${url.origin}/merchant?win=${encodeURIComponent(publicId)}&token=${encodeURIComponent(token)}`;
   const svg = await QRCode.toString(target, {
     type: "svg",
     margin: 1,

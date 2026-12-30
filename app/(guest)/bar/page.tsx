@@ -4,11 +4,7 @@ import { getPosterMenuForVenue } from "@/lib/poster/menuService";
 import type { MenuItem } from "@/data/menu";
 
 export const metadata: Metadata = {
-  title: "GASTROBAR — Bar menu (test)",
-  robots: {
-    index: false,
-    follow: false,
-  },
+  title: "GASTROBAR — Bar menu",
 };
 
 export const dynamic = "force-dynamic";

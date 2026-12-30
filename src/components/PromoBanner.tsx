@@ -8,6 +8,7 @@ import { SmartImage } from "@/components/SmartImage";
 import { motion } from "framer-motion";
 import { CONFIG } from "@/lib/config";
 import { useTranslation } from "@/lib/useTranslation";
+import { isPosterTestPath } from "@/lib/posterTestRoutes";
 
 const STORAGE_LAST_SHOWN = "gastrobar-tg-popup-last-shown";
 const SESSION_SHOWN = "gastrobar-tg-popup-shown-session";
@@ -81,10 +82,6 @@ function isKitchenPath(path: string): boolean {
 
 function isStaffTestPath(path: string): boolean {
   return path === "/test" || path.startsWith("/test/");
-}
-
-function isPosterTestPath(path: string): boolean {
-  return path === "/poster-test" || path.startsWith("/poster-test/");
 }
 
 export function PromoBanner() {

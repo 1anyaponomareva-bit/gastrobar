@@ -1,10 +1,10 @@
 {
-  "id": "/poster-test/merchant",
+  "id": "/merchant",
   "name": "GASTROBAR — Заказы",
   "short_name": "Orders",
   "description": "Панель заказов для персонала GASTROBAR.",
-  "start_url": "/poster-test/merchant",
-  "scope": "/poster-test/merchant",
+  "start_url": "/merchant",
+  "scope": "/merchant",
   "display": "standalone",
   "background_color": "#0b0b0f",
   "theme_color": "#fbbf24",

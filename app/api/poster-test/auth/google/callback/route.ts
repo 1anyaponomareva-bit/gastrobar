@@ -8,7 +8,11 @@ import {
 } from "@/lib/poster-test-auth/session";
 import { linkGoogleAccountToUser, upsertGoogleUser } from "@/lib/poster-test-auth/userService";
 import { isPosterTestDbConfigured } from "@/lib/poster-test-auth/db";
-import { POSTER_TEST_ACCOUNT_PATH } from "@/lib/posterTestRoutes";
+import {
+  POSTER_TEST_ACCOUNT_PATH,
+  POSTER_TEST_LOGIN_PATH,
+  sanitizePosterTestReturnTo,
+} from "@/lib/posterTestRoutes";
 
 export const runtime = "nodejs";
 
@@ -19,10 +23,10 @@ function getRedirectUri(request: Request): string {
 
 function loginRedirect(origin: string, error: string, returnTo?: string) {
   const params = new URLSearchParams({ error });
-  if (returnTo?.startsWith("/poster-test")) {
-    params.set("returnTo", returnTo);
+  if (returnTo) {
+    params.set("returnTo", sanitizePosterTestReturnTo(returnTo));
   }
-  return NextResponse.redirect(`${origin}/poster-test/login?${params.toString()}`);
+  return NextResponse.redirect(`${origin}${POSTER_TEST_LOGIN_PATH}?${params.toString()}`);
 }
 
 export async function GET(request: Request) {
@@ -30,7 +34,7 @@ export async function GET(request: Request) {
   const code = url.searchParams.get("code");
   const state = url.searchParams.get("state");
   const parsedState = parseOAuthState(state);
-  const returnTo = parsedState?.returnTo ?? POSTER_TEST_ACCOUNT_PATH;
+  const returnTo = sanitizePosterTestReturnTo(parsedState?.returnTo ?? POSTER_TEST_ACCOUNT_PATH);
 
   if (!code) {
     return loginRedirect(url.origin, "google_cancelled", returnTo);
