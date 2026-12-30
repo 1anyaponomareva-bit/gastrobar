@@ -71,6 +71,7 @@ export const translations: Record<AppLang, Record<string, string>> = {
     poster_test_for_bartender: "Для бармена",
     poster_test_order_show_hint:
       "Покажите этот экран бармену — он оформит заказ и примет оплату на месте.",
+    poster_test_show_bartender: "Для заказа покажите свой выбор бармену",
     poster_test_comment_label: "Комментарий",
     poster_test_order_comment_label: "Комментарий к заказу",
     poster_test_order_comment_placeholder: "Например: без лука, острое",
@@ -1082,6 +1083,7 @@ export const translations: Record<AppLang, Record<string, string>> = {
     poster_test_for_bartender: "For bartender",
     poster_test_order_show_hint:
       "Show this screen to the bartender — they will take your order and payment on site.",
+    poster_test_show_bartender: "To order, show your selection to the bartender",
     poster_test_comment_label: "Comment",
     poster_test_order_comment_label: "Order comment",
     poster_test_order_comment_placeholder: "e.g. no onion, spicy",
@@ -2072,6 +2074,7 @@ export const translations: Record<AppLang, Record<string, string>> = {
     poster_test_for_bartender: "Cho bartender",
     poster_test_order_show_hint:
       "Cho bartender xem màn hình này — họ sẽ nhận đơn và thanh toán tại quầy.",
+    poster_test_show_bartender: "Để đặt món, hãy cho bartender xem lựa chọn của bạn",
     poster_test_comment_label: "Ghi chú",
     poster_test_order_comment_label: "Ghi chú đơn hàng",
     poster_test_order_comment_placeholder: "Ví dụ: không hành, cay",

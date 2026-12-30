@@ -41,7 +41,7 @@ export function PosterTestBottomNav() {
   const onBonuses = path === POSTER_TEST_ACCOUNT_PATH || path === POSTER_TEST_LOGIN_PATH;
 
   const openCartFromNav = () => {
-    openCart("cart");
+    openCart();
   };
 
   const goBonuses = () => {
