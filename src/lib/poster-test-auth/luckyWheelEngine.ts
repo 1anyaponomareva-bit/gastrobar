@@ -138,6 +138,16 @@ export function luckyWheelSectorWeights(
   return weights;
 }
 
+/** Tester odds ignore remaining caps, pacing, and prize budgets. Jackpot and discount stay gated by their enable flags. */
+export function luckyWheelTesterSectorWeights(config: LuckyWheelConfig): number[] {
+  return luckyWheelSectorWeights(
+    { ...config, spreadEnabled: false },
+    emptyLuckyWheelDay(),
+    emptyLuckyWheelWeek(true),
+    1,
+  );
+}
+
 export function pickLuckyWheelSector(weights: number[], random01: number): number {
   const total = weights.reduce((sum, weight) => sum + Math.max(0, weight), 0);
   if (total <= 0) return 0;

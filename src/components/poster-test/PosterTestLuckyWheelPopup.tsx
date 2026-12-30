@@ -31,6 +31,7 @@ type StatusResponse = {
   lastResult?: Outcome | null;
   activeBonus?: PosterTestWinTicket | null;
   latestWinStatus?: string | null;
+  testMode?: boolean;
 };
 
 type Props = {
@@ -77,6 +78,7 @@ export function PosterTestLuckyWheelPopup({
         setLatestWinStatus(data.latestWinStatus ?? data.activeBonus?.status ?? null);
         setActiveWin(data.activeBonus ?? null);
         setLastResult(data.lastResult ?? null);
+        if (data.testMode) setAllowedToSpin(true);
         if (!data.canSpin && data.lastResult && !spinActive) {
           setOutcome(data.lastResult);
         }
@@ -124,26 +126,39 @@ export function PosterTestLuckyWheelPopup({
         success?: boolean;
         outcome?: Outcome;
         msUntilNextSpin?: number;
+        canSpin?: boolean;
+        testMode?: boolean;
         error?: string;
       };
       if (!data.success || !data.outcome) {
         setIsSpinning(false);
-        if (data.error === "COOLDOWN") {
+        if (data.error === "COOLDOWN" && !testMode) {
           setAllowedToSpin(false);
           setMsUntilNext(data.msUntilNextSpin ?? 0);
         }
         return;
       }
       setOutcome(data.outcome);
-      setAllowedToSpin(false);
-      setMsUntilNext(data.msUntilNextSpin ?? 0);
+      setAllowedToSpin(Boolean(testMode || data.canSpin));
+      setMsUntilNext(testMode ? 0 : data.msUntilNextSpin ?? 0);
       sessionIdRef.current += 1;
       setSpinSession({ id: sessionIdRef.current, segmentIndex: data.outcome.segmentIndex });
       setSpinActive(true);
     } catch {
       setIsSpinning(false);
     }
-  }, [allowedToSpin, isSpinning]);
+  }, [allowedToSpin, isSpinning, testMode]);
+
+  const handleSpinAgain = useCallback(() => {
+    setView("wheel");
+    setOutcome(null);
+    setSpinSession(null);
+    setSpinActive(false);
+    setIsSpinning(false);
+    setAllowedToSpin(true);
+    setMsUntilNext(0);
+    void refreshStatus();
+  }, [refreshStatus]);
 
   const handleTestReset = useCallback(async () => {
     if (!testMode || resetting) return;
@@ -162,7 +177,9 @@ export function PosterTestLuckyWheelPopup({
 
   if (!isOpen) return null;
 
-  const showActiveTicket = Boolean(activeWin && activeWin.status === "active" && view !== "result" && !isSpinning);
+  const showActiveTicket = Boolean(
+    !testMode && activeWin && activeWin.status === "active" && view !== "result" && !isSpinning,
+  );
 
   return (
     <AnimatePresence>
@@ -197,6 +214,8 @@ export function PosterTestLuckyWheelPopup({
               win={outcome.win}
               msUntilNext={msUntilNext}
               onClose={handleClose}
+              testMode={testMode}
+              onSpinAgain={handleSpinAgain}
             />
           ) : showActiveTicket && activeWin ? (
             <PosterTestLuckyWheelResult
@@ -205,7 +224,7 @@ export function PosterTestLuckyWheelPopup({
               msUntilNext={msUntilNext}
               onClose={handleClose}
             />
-          ) : (latestWinStatus === "redeemed" || latestWinStatus === "expired") && !allowedToSpin ? (
+          ) : !testMode && (latestWinStatus === "redeemed" || latestWinStatus === "expired") && !allowedToSpin ? (
             <PosterTestLuckyWheelResult
               isLoss={Boolean(lastResult?.isLoss) && !lastResult?.win}
               segmentId={lastResult?.segmentId}
@@ -217,18 +236,22 @@ export function PosterTestLuckyWheelPopup({
             <div className="flex flex-col items-center">
               <div className="mb-4 max-w-[min(92vw,24rem)] text-center">
                 <h2 className="text-lg font-semibold tracking-wide text-white">{t("wheel_popup_title")}</h2>
-                <p className="mt-1.5 text-xs text-white/55">{t("wheel_popup_cooldown_rule")}</p>
-                <p className="mt-2 text-xs leading-relaxed text-white/45">{t("lucky_wheel_limits_notice")}</p>
+                <p className="mt-1.5 text-xs text-white/55">
+                  {testMode ? t("poster_test_wheel_test_notice") : t("wheel_popup_cooldown_rule")}
+                </p>
+                <p className="mt-2 text-xs leading-relaxed text-white/45">
+                  {testMode ? t("poster_test_wheel_test_mode") : t("lucky_wheel_limits_notice")}
+                </p>
               </div>
               <PosterTestLuckyWheel
                 spinSession={spinSession}
                 spinActive={spinActive}
                 onSpinComplete={handleSpinComplete}
                 onSpinClick={() => void handleStartSpin()}
-                allowedToSpin={allowedToSpin && !loadingStatus && promotionOpen}
+                allowedToSpin={allowedToSpin && !loadingStatus && (promotionOpen || testMode)}
                 isSpinning={isSpinning}
               />
-              {!promotionOpen ? (
+              {!promotionOpen && !testMode ? (
                 <p className="mt-4 text-center text-sm text-white/60">{t("lucky_wheel_inactive")}</p>
               ) : null}
               {!isSpinning && !allowedToSpin && msUntilNext > 0 ? (

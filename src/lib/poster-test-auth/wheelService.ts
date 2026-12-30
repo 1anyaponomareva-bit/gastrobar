@@ -18,8 +18,11 @@ export type PosterTestWheelStatus = {
   activeWin: ReturnType<typeof winViewToBonus> extends infer _T ? import("@/lib/poster-test-auth/luckyWheelService").LuckyWheelWinView | null : never;
 };
 
-export async function getPosterTestWheelStatus(userId: string): Promise<PosterTestWheelStatus | null> {
-  const status = await getLuckyWheelStatus(userId);
+export async function getPosterTestWheelStatus(
+  userId: string,
+  options?: { testMode?: boolean },
+): Promise<PosterTestWheelStatus | null> {
+  const status = await getLuckyWheelStatus(userId, options);
   if (!status) return null;
   return {
     canSpin: status.canSpin,
@@ -38,7 +41,7 @@ export type PosterTestWheelSpinResult =
       ok: true;
       outcome: LuckyWheelOutcome;
       bonus: Bonus | null;
-      canSpin: false;
+      canSpin: boolean;
       msUntilNextSpin: number;
     }
   | {
@@ -51,14 +54,15 @@ export type PosterTestWheelSpinResult =
 export async function executePosterTestWheelSpin(
   userId: string,
   requestId?: string | null,
+  options?: { testMode?: boolean },
 ): Promise<PosterTestWheelSpinResult> {
-  const result = await executeLuckyWheelSpin(userId, requestId);
+  const result = await executeLuckyWheelSpin(userId, requestId, options);
   if (!result.ok) return result;
   return {
     ok: true,
     outcome: result.outcome,
     bonus: result.bonus,
-    canSpin: false,
+    canSpin: options?.testMode === true,
     msUntilNextSpin: result.msUntilNextSpin,
   };
 }

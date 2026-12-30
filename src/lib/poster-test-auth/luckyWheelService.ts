@@ -1,7 +1,9 @@
+import { randomBytes } from "crypto";
 import type { Bonus, BonusType } from "@/services/bonusService";
 import { getPosterTestAdminClient } from "@/lib/poster-test-auth/db";
 import {
   isLuckyWheelTestPeriodOpen,
+  LUCKY_WHEEL_SECTORS,
   luckyWheelBonusTypeForPrize,
   luckyWheelDayBudget,
   luckyWheelNavCategoryForPrize,
@@ -12,7 +14,12 @@ import {
   type LuckyWheelVisitReason,
   type LuckyWheelWinStatus,
 } from "@/lib/poster-test-auth/luckyWheelConfig";
-import { msUntilNextLuckyWheelSpin } from "@/lib/poster-test-auth/luckyWheelEngine";
+import {
+  costForLuckyWheelPrize,
+  luckyWheelTesterSectorWeights,
+  msUntilNextLuckyWheelSpin,
+  pickLuckyWheelSector,
+} from "@/lib/poster-test-auth/luckyWheelEngine";
 
 export type LuckyWheelWinView = {
   id: string;
@@ -146,7 +153,10 @@ async function readLatestWin(userId: string, includeToken: boolean): Promise<Luc
   return winRowToView(data as Record<string, unknown>, includeToken);
 }
 
-export async function getLuckyWheelStatus(userId: string): Promise<LuckyWheelStatus | null> {
+export async function getLuckyWheelStatus(
+  userId: string,
+  options?: { testMode?: boolean },
+): Promise<LuckyWheelStatus | null> {
   const client = getPosterTestAdminClient();
   if (!client) return null;
   await expireLuckyWheelWins();
@@ -165,10 +175,11 @@ export async function getLuckyWheelStatus(userId: string): Promise<LuckyWheelSta
   const latestWin = await readLatestWin(userId, true);
   const activeWin = latestWin && latestWin.status === "active" && latestWin.expiresAt > Date.now() ? latestWin : null;
   const promotionOpen = isLuckyWheelTestPeriodOpen(config, today);
+  const testMode = options?.testMode === true;
 
   return {
-    canSpin: promotionOpen && msUntilNextSpin === 0,
-    msUntilNextSpin,
+    canSpin: testMode ? true : promotionOpen && msUntilNextSpin === 0,
+    msUntilNextSpin: testMode ? 0 : msUntilNextSpin,
     promotionOpen,
     lastResult: parseOutcome(data.wheel_last_result),
     activeWin,
@@ -176,13 +187,189 @@ export async function getLuckyWheelStatus(userId: string): Promise<LuckyWheelSta
   };
 }
 
-export async function executeLuckyWheelSpin(
+async function executeLuckyWheelTestSpin(
   userId: string,
   requestId?: string | null,
 ): Promise<
   | { ok: true; outcome: LuckyWheelOutcome; bonus: Bonus | null; msUntilNextSpin: number }
+  | { ok: false; code: "db_error"; msUntilNextSpin: number }
+> {
+  const client = getPosterTestAdminClient();
+  if (!client) return { ok: false, code: "db_error", msUntilNextSpin: 0 };
+
+  await expireLuckyWheelWins();
+  const config = await loadLuckyWheelConfig();
+  const trimmedRequestId = requestId?.trim() || null;
+
+  if (trimmedRequestId) {
+    const { data: existing } = await client
+      .from("poster_test_wheel_spins")
+      .select("result")
+      .eq("user_id", userId)
+      .eq("request_id", trimmedRequestId)
+      .maybeSingle();
+    const existingOutcome = parseOutcome(existing?.result);
+    if (existingOutcome) {
+      return {
+        ok: true,
+        outcome: existingOutcome,
+        bonus: winViewToBonus(existingOutcome.win),
+        msUntilNextSpin: 0,
+      };
+    }
+  }
+
+  const { data: user, error: userError } = await client
+    .from("poster_test_users")
+    .select("id, wheel_state")
+    .eq("id", userId)
+    .maybeSingle();
+  if (userError || !user) return { ok: false, code: "db_error", msUntilNextSpin: 0 };
+
+  const weights = luckyWheelTesterSectorWeights(config);
+  const segmentIndex = pickLuckyWheelSector(weights, Math.random());
+  const sector = LUCKY_WHEEL_SECTORS[segmentIndex] ?? LUCKY_WHEEL_SECTORS[0];
+  const prizeKind = sector.prizeKind;
+  const costVnd = prizeKind ? costForLuckyWheelPrize(prizeKind, config) : 0;
+  const now = new Date();
+  const nowMs = now.getTime();
+  const businessDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(now);
+
+  let winView: LuckyWheelWinView | null = null;
+  let winId: string | null = null;
+
+  if (prizeKind) {
+    const expiresAt = new Date(nowMs + Math.max(1, config.winExpiryHours) * 60 * 60 * 1000);
+    const { data: win, error: winError } = await client
+      .from("poster_test_wheel_wins")
+      .insert({
+        public_id: `GW-${randomBytes(5).toString("hex").toUpperCase()}`,
+        confirm_token: randomBytes(32).toString("hex"),
+        user_id: userId,
+        prize_kind: prizeKind,
+        sector_index: sector.index,
+        sector_id: sector.id,
+        cost_vnd: costVnd,
+        status: "active",
+        won_at: now.toISOString(),
+        expires_at: expiresAt.toISOString(),
+      })
+      .select("*")
+      .maybeSingle();
+    if (winError || !win) {
+      console.error("[lucky-wheel] tester win save failed", winError);
+      return { ok: false, code: "db_error", msUntilNextSpin: 0 };
+    }
+    winId = String(win.id);
+    winView = winRowToView(
+      {
+        ...(win as Record<string, unknown>),
+        type: luckyWheelBonusTypeForPrize(prizeKind),
+      },
+      true,
+    );
+  }
+
+  const outcome: LuckyWheelOutcome = {
+    segmentIndex: sector.index,
+    segmentId: sector.id,
+    prizeKind,
+    isLoss: prizeKind === null,
+    spunAt: nowMs,
+    win: winView,
+  };
+
+  const storedResult = {
+    ...outcome,
+    test: true,
+    win: winView
+      ? {
+          id: winView.publicId,
+          winId: winView.winId,
+          publicId: winView.publicId,
+          confirmToken: winView.confirmToken,
+          type: winView.type,
+          prizeKind: winView.prizeKind,
+          createdAt: winView.createdAt,
+          expiresAt: winView.expiresAt,
+          redeemed: false,
+          status: "active",
+          costVnd: winView.costVnd,
+        }
+      : null,
+  };
+
+  const { error: spinError } = await client.from("poster_test_wheel_spins").insert({
+    user_id: userId,
+    request_id: trimmedRequestId,
+    sector_index: sector.index,
+    sector_id: sector.id,
+    prize_kind: prizeKind,
+    win_id: winId,
+    business_date: businessDate,
+    result: storedResult,
+  });
+  if (spinError) {
+    console.error("[lucky-wheel] tester spin save failed", spinError);
+    return { ok: false, code: "db_error", msUntilNextSpin: 0 };
+  }
+
+  const previousState =
+    user.wheel_state && typeof user.wheel_state === "object" ? (user.wheel_state as Record<string, unknown>) : {};
+  const { error: userUpdateError } = await client
+    .from("poster_test_users")
+    .update({
+      wheel_state: previousState,
+      wheel_active_bonus: winView
+        ? {
+            id: winView.publicId,
+            type: winView.type,
+            title: winView.title,
+            productId: null,
+            navBarCategory: winView.navBarCategory,
+            createdAt: winView.createdAt,
+            expiresAt: winView.expiresAt,
+            redeemed: false,
+          }
+        : null,
+      wheel_last_result: storedResult,
+      updated_at: now.toISOString(),
+    })
+    .eq("id", userId);
+  if (userUpdateError) {
+    console.error("[lucky-wheel] tester user save failed", userUpdateError);
+    return { ok: false, code: "db_error", msUntilNextSpin: 0 };
+  }
+
+  await client.from("poster_test_wheel_ops").insert({
+    op_type: "spin",
+    user_id: userId,
+    win_id: winId,
+    business_date: businessDate,
+    amount_vnd: 0,
+    details: { test: true, segmentId: sector.id, prizeKind },
+  });
+
+  return {
+    ok: true,
+    outcome,
+    bonus: winViewToBonus(winView),
+    msUntilNextSpin: 0,
+  };
+}
+
+export async function executeLuckyWheelSpin(
+  userId: string,
+  requestId?: string | null,
+  options?: { testMode?: boolean },
+): Promise<
+  | { ok: true; outcome: LuckyWheelOutcome; bonus: Bonus | null; msUntilNextSpin: number }
   | { ok: false; code: "cooldown" | "inactive" | "db_error"; msUntilNextSpin: number; lastResult?: LuckyWheelOutcome | null }
 > {
+  if (options?.testMode) {
+    return executeLuckyWheelTestSpin(userId, requestId);
+  }
+
   const client = getPosterTestAdminClient();
   if (!client) return { ok: false, code: "db_error", msUntilNextSpin: 0 };
 
@@ -217,6 +404,11 @@ export async function executeLuckyWheelSpin(
 export async function resetLuckyWheelForTester(userId: string): Promise<boolean> {
   const client = getPosterTestAdminClient();
   if (!client) return false;
+  await client
+    .from("poster_test_wheel_wins")
+    .update({ status: "cancelled", cancelled_at: new Date().toISOString() })
+    .eq("user_id", userId)
+    .eq("status", "active");
   const { error } = await client
     .from("poster_test_users")
     .update({
@@ -400,7 +592,7 @@ export async function loadLuckyWheelAdminDashboard(fromDate: string, toDate: str
   const toIso = `${to}T23:59:59+07:00`;
 
   const [{ data: spins }, { data: wins }, { data: days }, { data: ops }, { data: history }, week] = await Promise.all([
-    client.from("poster_test_wheel_spins").select("user_id, sector_id, prize_kind, business_date, spun_at").gte("business_date", from).lte("business_date", to),
+    client.from("poster_test_wheel_spins").select("id, user_id, sector_id, prize_kind, business_date, spun_at, win_id, result").gte("business_date", from).lte("business_date", to),
     client.from("poster_test_wheel_wins").select("*").gte("won_at", fromIso).lte("won_at", toIso),
     client.from("poster_test_wheel_days").select("*").gte("business_date", from).lte("business_date", to),
     client.from("poster_test_wheel_ops").select("*").gte("created_at", fromIso).lte("created_at", toIso).order("created_at", { ascending: false }).limit(200),
@@ -413,8 +605,19 @@ export async function loadLuckyWheelAdminDashboard(fromDate: string, toDate: str
     .eq("business_date", today)
     .maybeSingle();
 
-  const spinRows = spins ?? [];
-  const winRows = wins ?? [];
+  const spinRows = (spins ?? []).filter((row) => {
+    const result = row.result && typeof row.result === "object" ? (row.result as { test?: boolean }) : null;
+    return result?.test !== true;
+  });
+  const testWinIds = new Set(
+    (spins ?? [])
+      .filter((row) => {
+        const result = row.result && typeof row.result === "object" ? (row.result as { test?: boolean }) : null;
+        return result?.test === true && row.win_id;
+      })
+      .map((row) => String(row.win_id)),
+  );
+  const winRows = (wins ?? []).filter((row) => !testWinIds.has(String(row.id)));
   const uniqueUsers = new Set(spinRows.map((row) => row.user_id)).size;
   const usersWhoWon = new Set(winRows.map((row) => row.user_id)).size;
   const redeemed = winRows.filter((row) => row.status === "redeemed");
@@ -498,7 +701,10 @@ export async function loadLuckyWheelAdminDashboard(fromDate: string, toDate: str
     stats,
     history: history ?? [],
     wins: winRows,
-    ops: ops ?? [],
+    ops: (ops ?? []).filter((row) => {
+      const details = row.details && typeof row.details === "object" ? (row.details as { test?: boolean }) : null;
+      return details?.test !== true;
+    }),
     week,
     today,
   };

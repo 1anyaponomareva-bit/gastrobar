@@ -37,12 +37,16 @@ export function PosterTestLuckyWheelResult({
   win,
   msUntilNext,
   onClose,
+  testMode = false,
+  onSpinAgain,
 }: {
   isLoss: boolean;
   segmentId?: string;
   win: PosterTestWinTicket | null;
   msUntilNext: number;
   onClose: () => void;
+  testMode?: boolean;
+  onSpinAgain?: () => void;
 }) {
   const { t } = useTranslation();
   const title = t(prizeTitleKey(win?.prizeKind, isLoss, segmentId));
@@ -81,8 +85,17 @@ export function PosterTestLuckyWheelResult({
           ) : null}
         </div>
       ) : null}
-      {msUntilNext > 0 ? (
+      {!testMode && msUntilNext > 0 ? (
         <p className="mt-4 font-mono text-lg text-amber-200">{formatWheelCooldownRemaining(msUntilNext)}</p>
+      ) : null}
+      {testMode && onSpinAgain ? (
+        <button
+          type="button"
+          onClick={onSpinAgain}
+          className="mt-5 w-full rounded-full bg-amber-300 py-3 text-sm font-semibold text-black"
+        >
+          {t("poster_test_wheel_spin_again")}
+        </button>
       ) : null}
       <button
         type="button"

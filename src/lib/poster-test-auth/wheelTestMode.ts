@@ -14,10 +14,26 @@ export function isPosterTestWheelTestModeEnabled(): boolean {
   return process.env.POSTER_TEST_WHEEL_TEST_MODE === "true";
 }
 
-/** Сброс колеса доступен глобально или для email тестировщика. */
-export function isPosterTestWheelTestMode(email?: string | null): boolean {
+type WheelTesterIdentity =
+  | string
+  | {
+      email?: string | null;
+      role?: string | null;
+    }
+  | null
+  | undefined;
+
+function testerEmailFrom(identity: WheelTesterIdentity): string | null {
+  if (!identity) return null;
+  if (typeof identity === "string") return identity.trim().toLowerCase() || null;
+  return identity.email?.trim().toLowerCase() || null;
+}
+
+/** Сброс и тестовые вращения доступны глобально, админу или email тестировщика. */
+export function isPosterTestWheelTestMode(identity?: WheelTesterIdentity): boolean {
   if (isPosterTestWheelTestModeEnabled()) return true;
-  const normalized = email?.trim().toLowerCase();
+  if (identity && typeof identity === "object" && identity.role === "admin") return true;
+  const normalized = testerEmailFrom(identity);
   if (!normalized) return false;
   return getWheelTesterEmails().has(normalized);
 }

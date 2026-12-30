@@ -8,6 +8,7 @@ import {
   emptyLuckyWheelWeek,
   luckyWheelSectorWeights,
   msUntilNextLuckyWheelSpin,
+  luckyWheelTesterSectorWeights,
   pickWeeklyCocktailDays,
   simulateLuckyWheelPick,
 } from "./luckyWheelEngine";
@@ -101,6 +102,32 @@ describe("lucky wheel new economy", () => {
     const days = pickWeeklyCocktailDays([0.1, 0.8, 0.4]);
     assert.equal(days.length, 3);
     assert.equal(new Set(days).size, 3);
+  });
+
+  it("keeps tester infusion, beer, and cocktail winnable after daily caps are gone", () => {
+    const exhausted = luckyWheelSectorWeights(
+      LUCKY_WHEEL_DEFAULT_CONFIG,
+      {
+        ...emptyLuckyWheelDay(),
+        issuedTincture: 2,
+        issuedBeer: 1,
+        issuedCocktail: 1,
+        reservedFreeCostVnd: 65_000,
+      },
+      { reservedFreeCostVnd: 335_000, issuedCocktail: 3, cocktailDay: true },
+      1,
+    );
+    assert.equal(exhausted[1], 0);
+    assert.equal(exhausted[3], 0);
+    assert.equal(exhausted[6], 0);
+
+    const tester = luckyWheelTesterSectorWeights(LUCKY_WHEEL_DEFAULT_CONFIG);
+    assert.ok(tester[1] > 0);
+    assert.ok(tester[3] > 0);
+    assert.ok(tester[6] > 0);
+    assert.equal(tester[2], 0);
+    assert.equal(tester[5], 0);
+    assert.equal(tester[7], 0);
   });
 
   it("does not give every free prize at the start of the day", () => {

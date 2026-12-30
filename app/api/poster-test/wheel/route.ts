@@ -41,7 +41,8 @@ export async function GET() {
   const auth = await requirePosterTestUser();
   if (auth.errorResponse) return auth.errorResponse;
 
-  const status = await getPosterTestWheelStatus(auth.user.id);
+  const testMode = isPosterTestWheelTestMode(auth.user);
+  const status = await getPosterTestWheelStatus(auth.user.id, { testMode });
   if (!status) {
     return NextResponse.json({ success: false, message: "Could not load wheel status." }, { status: 500 });
   }
@@ -59,13 +60,14 @@ export async function GET() {
       : null,
     activeBonus: serializeWin(status.activeWin),
     latestWinStatus: status.latestWinStatus,
-    testMode: isPosterTestWheelTestMode(auth.user.email),
+    testMode,
   });
 }
 
 export async function POST(request: Request) {
   const auth = await requirePosterTestUser();
   if (auth.errorResponse) return auth.errorResponse;
+  const testMode = isPosterTestWheelTestMode(auth.user);
 
   let requestId: string | null = null;
   try {
@@ -75,7 +77,7 @@ export async function POST(request: Request) {
     requestId = null;
   }
 
-  const result = await executePosterTestWheelSpin(auth.user.id, requestId);
+  const result = await executePosterTestWheelSpin(auth.user.id, requestId, { testMode });
 
   if (!result.ok) {
     if (result.code === "cooldown") {
@@ -86,6 +88,7 @@ export async function POST(request: Request) {
           msUntilNextSpin: result.msUntilNextSpin,
           lastResult: result.lastResult ?? null,
           message: "Wheel spin is on cooldown.",
+          testMode,
         },
         { status: 429 },
       );
@@ -107,8 +110,8 @@ export async function POST(request: Request) {
     },
     bonus: serializeWin(result.outcome.win),
     msUntilNextSpin: result.msUntilNextSpin,
-    canSpin: false,
-    testMode: isPosterTestWheelTestMode(auth.user.email),
+    canSpin: testMode,
+    testMode,
   });
 }
 
@@ -116,7 +119,7 @@ export async function DELETE() {
   const auth = await requirePosterTestUser();
   if (auth.errorResponse) return auth.errorResponse;
 
-  if (!isPosterTestWheelTestMode(auth.user.email)) {
+  if (!isPosterTestWheelTestMode(auth.user)) {
     return NextResponse.json({ success: false, message: "Wheel test mode is disabled." }, { status: 403 });
   }
 
