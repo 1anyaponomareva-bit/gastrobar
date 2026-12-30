@@ -1,7 +1,12 @@
+import {
+  LUCKY_WHEEL_DISCOUNT_COCKTAIL_DRINK_IDS,
+  LUCKY_WHEEL_DISCOUNT_TINCTURE_DRINK_IDS,
+} from "@/lib/poster-test-auth/luckyWheelPrizeDrinks";
+
 /**
  * Poster-test Lucky Wheel defaults for the current owner economy.
- * Conservative and admin-configurable. Jackpot and discount real wins stay off
- * until the owner confirms those financial parameters.
+ * Percentage discounts are on and drop more often than free items.
+ * Jackpot stays off and cannot be selected.
  * Default weights are starting values, not owner-approved final odds.
  */
 
@@ -86,20 +91,20 @@ export const LUCKY_WHEEL_DEFAULT_CONFIG: LuckyWheelConfig = {
   cocktailCostVnd: 30_000,
   weightMimo: 42,
   weightTincture: 3,
-  weightDiscountCocktail: 0,
+  weightDiscountCocktail: 3,
   weightBeer: 2,
   weightNoBonus: 42,
-  weightDiscountTincture: 0,
+  weightDiscountTincture: 6,
   weightCocktail: 1,
   weightJackpot: 0,
-  discountEnabled: false,
-  discountCocktailDailyLimit: 0,
-  discountTinctureDailyLimit: 0,
-  discountCocktailCostVnd: 0,
-  discountTinctureCostVnd: 0,
-  discountFinancialLimitVnd: 0,
-  discountCocktailDrinks: [],
-  discountTinctureDrinks: [],
+  discountEnabled: true,
+  discountCocktailDailyLimit: 1,
+  discountTinctureDailyLimit: 2,
+  discountCocktailCostVnd: 70_000,
+  discountTinctureCostVnd: 30_000,
+  discountFinancialLimitVnd: 70_000,
+  discountCocktailDrinks: [...LUCKY_WHEEL_DISCOUNT_COCKTAIL_DRINK_IDS],
+  discountTinctureDrinks: [...LUCKY_WHEEL_DISCOUNT_TINCTURE_DRINK_IDS],
   jackpotEnabled: false,
   jackpotAmountVnd: 200_000,
   jackpotDailyLimit: 0,
@@ -168,8 +173,14 @@ export function normalizeLuckyWheelConfig(raw: unknown): LuckyWheelConfig {
     discountCocktailCostVnd: asInt(src.discountCocktailCostVnd, d.discountCocktailCostVnd),
     discountTinctureCostVnd: asInt(src.discountTinctureCostVnd, d.discountTinctureCostVnd),
     discountFinancialLimitVnd: asInt(src.discountFinancialLimitVnd, d.discountFinancialLimitVnd),
-    discountCocktailDrinks: asStringList(src.discountCocktailDrinks),
-    discountTinctureDrinks: asStringList(src.discountTinctureDrinks),
+    discountCocktailDrinks:
+      asStringList(src.discountCocktailDrinks).length > 0
+        ? asStringList(src.discountCocktailDrinks)
+        : [...d.discountCocktailDrinks],
+    discountTinctureDrinks:
+      asStringList(src.discountTinctureDrinks).length > 0
+        ? asStringList(src.discountTinctureDrinks)
+        : [...d.discountTinctureDrinks],
     jackpotEnabled: asBool(src.jackpotEnabled, d.jackpotEnabled),
     jackpotAmountVnd: asInt(src.jackpotAmountVnd, d.jackpotAmountVnd, 1),
     jackpotDailyLimit: asInt(src.jackpotDailyLimit, d.jackpotDailyLimit),

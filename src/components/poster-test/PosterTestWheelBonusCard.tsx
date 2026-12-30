@@ -17,7 +17,10 @@ import { POSTER_TEST_BAR_PATH } from "@/lib/posterTestRoutes";
 import { useTranslation } from "@/lib/useTranslation";
 import { PosterTestWheelTestResetButton } from "@/components/poster-test/PosterTestWheelTestResetButton";
 import { PosterTestLuckyWheelPrizeNote } from "@/components/poster-test/PosterTestLuckyWheelPrizeNote";
-import { luckyWheelPrizeDrinkRuleKey } from "@/lib/poster-test-auth/luckyWheelPrizeDrinks";
+import {
+  luckyWheelPrizeDrinkRuleKey,
+  luckyWheelPrizeKindFromBonusType,
+} from "@/lib/poster-test-auth/luckyWheelPrizeDrinks";
 import { clearPosterTestWheelClientState, syncPosterTestActiveBonus } from "@/lib/posterTestWheelClientReset";
 
 type WheelStatusResponse = {
@@ -112,7 +115,7 @@ export function PosterTestWheelBonusCard() {
 
   if (bonus && getBonusStatus(bonus) === "active") {
     const title = bonusDisplayTitleT(t, bonus.type as BonusTypeKey, bonus.productId ?? null, lang);
-    const prizeKind = bonus.type === "wheel_beer" ? "beer" : bonus.type === "wheel_cocktail" ? "cocktail" : null;
+    const prizeKind = luckyWheelPrizeKindFromBonusType(bonus.type);
     const prizeRuleKey = luckyWheelPrizeDrinkRuleKey(prizeKind);
     const description = prizeRuleKey
       ? t(prizeRuleKey)

@@ -121,14 +121,8 @@ export function luckyWheelSectorWeights(
     weights[6] = Math.max(0, config.weightCocktail);
   }
 
-  if (
-    config.jackpotEnabled &&
-    config.weightJackpot > 0 &&
-    day.jackpotIssued < config.jackpotDailyLimit &&
-    day.jackpotCostVnd + config.jackpotAmountVnd <= config.jackpotBudgetVnd
-  ) {
-    weights[7] = config.weightJackpot;
-  }
+  // Jackpot stays visible on the wheel, but the prize must never drop.
+  weights[7] = 0;
 
   if (weights.every((weight) => weight <= 0)) {
     weights[0] = 1;
@@ -138,10 +132,10 @@ export function luckyWheelSectorWeights(
   return weights;
 }
 
-/** Tester odds ignore remaining caps, pacing, and prize budgets. Jackpot and discount stay gated by their enable flags. */
+/** Tester odds ignore remaining caps, pacing, and prize budgets. Jackpot still cannot drop. */
 export function luckyWheelTesterSectorWeights(config: LuckyWheelConfig): number[] {
   return luckyWheelSectorWeights(
-    { ...config, spreadEnabled: false },
+    { ...config, spreadEnabled: false, jackpotEnabled: false, weightJackpot: 0 },
     emptyLuckyWheelDay(),
     emptyLuckyWheelWeek(true),
     1,
@@ -157,7 +151,10 @@ export function pickLuckyWheelSector(weights: number[], random01: number): numbe
     cursor -= Math.max(0, weights[i] ?? 0);
     if (cursor < 0) return i;
   }
-  return weights.length - 1;
+  for (let i = weights.length - 1; i >= 0; i -= 1) {
+    if ((weights[i] ?? 0) > 0) return i;
+  }
+  return 0;
 }
 
 export function costForLuckyWheelPrize(kind: LuckyWheelPrizeKind, config: LuckyWheelConfig): number {

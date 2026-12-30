@@ -228,8 +228,9 @@ async function executeLuckyWheelTestSpin(
   if (userError || !user) return { ok: false, code: "db_error", msUntilNextSpin: 0 };
 
   const weights = luckyWheelTesterSectorWeights(config);
-  const segmentIndex = pickLuckyWheelSector(weights, Math.random());
-  const sector = LUCKY_WHEEL_SECTORS[segmentIndex] ?? LUCKY_WHEEL_SECTORS[0];
+  const pickedIndex = pickLuckyWheelSector(weights, Math.random());
+  const pickedSector = LUCKY_WHEEL_SECTORS[pickedIndex] ?? LUCKY_WHEEL_SECTORS[0];
+  const sector = pickedSector.prizeKind === "jackpot" ? LUCKY_WHEEL_SECTORS[4] : pickedSector;
   const prizeKind = sector.prizeKind;
   const costVnd = prizeKind ? costForLuckyWheelPrize(prizeKind, config) : 0;
   const now = new Date();

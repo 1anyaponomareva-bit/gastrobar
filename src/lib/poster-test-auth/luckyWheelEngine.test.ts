@@ -32,18 +32,41 @@ function runSpins(count: number, cocktailDay: boolean) {
 }
 
 describe("lucky wheel new economy", () => {
-  it("keeps jackpot and discount unwinnable by default", () => {
+  it("makes percentage discounts winnable and more likely than free prizes", () => {
     const weights = luckyWheelSectorWeights(
       LUCKY_WHEEL_DEFAULT_CONFIG,
       emptyLuckyWheelDay(),
       emptyLuckyWheelWeek(true),
       1,
     );
-    assert.equal(weights[2], 0);
-    assert.equal(weights[5], 0);
+    const discountWeight = weights[2] + weights[5];
+    const freeWeight = weights[1] + weights[3] + weights[6];
+    assert.equal(LUCKY_WHEEL_DEFAULT_CONFIG.discountEnabled, true);
+    assert.ok(weights[2] > 0);
+    assert.ok(weights[5] > 0);
+    assert.ok(discountWeight > freeWeight);
+    assert.ok(weights[0] + weights[4] > discountWeight + freeWeight);
     assert.equal(weights[7], 0);
     assert.equal(LUCKY_WHEEL_DEFAULT_CONFIG.jackpotEnabled, false);
-    assert.equal(LUCKY_WHEEL_DEFAULT_CONFIG.discountEnabled, false);
+  });
+
+  it("never selects jackpot, including tester odds with jackpot flags forced on", () => {
+    const forcedJackpot = {
+      ...LUCKY_WHEEL_DEFAULT_CONFIG,
+      jackpotEnabled: true,
+      weightJackpot: 99,
+      jackpotDailyLimit: 9,
+      jackpotBudgetVnd: 9_000_000,
+    };
+    const guest = luckyWheelSectorWeights(forcedJackpot, emptyLuckyWheelDay(), emptyLuckyWheelWeek(true), 1);
+    const tester = luckyWheelTesterSectorWeights(forcedJackpot);
+    assert.equal(guest[7], 0);
+    assert.equal(tester[7], 0);
+    for (let i = 0; i < 1000; i += 1) {
+      const pick = simulateLuckyWheelPick(i / 1000, forcedJackpot, emptyLuckyWheelDay(), emptyLuckyWheelWeek(true), 1);
+      assert.notEqual(pick.prizeKind, "jackpot");
+      assert.notEqual(pick.segmentIndex, 7);
+    }
   });
 
   it("does not issue a cocktail on a non-cocktail day and keeps the sector", () => {
@@ -128,8 +151,8 @@ describe("lucky wheel new economy", () => {
     assert.ok(tester[1] > 0);
     assert.ok(tester[3] > 0);
     assert.ok(tester[6] > 0);
-    assert.equal(tester[2], 0);
-    assert.equal(tester[5], 0);
+    assert.ok(tester[2] > 0);
+    assert.ok(tester[5] > 0);
     assert.equal(tester[7], 0);
   });
 

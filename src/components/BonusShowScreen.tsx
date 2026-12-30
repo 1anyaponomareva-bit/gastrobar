@@ -16,7 +16,10 @@ import type { BonusTypeKey } from "@/lib/bonusCopy";
 import { useTranslation } from "@/lib/useTranslation";
 import { useActiveBonusStorageKey } from "@/components/ActiveBonusStorageKeyContext";
 import { PosterTestLuckyWheelPrizeNote } from "@/components/poster-test/PosterTestLuckyWheelPrizeNote";
-import { luckyWheelPrizeDrinkRuleKey } from "@/lib/poster-test-auth/luckyWheelPrizeDrinks";
+import {
+  luckyWheelPrizeDrinkRuleKey,
+  luckyWheelPrizeKindFromBonusType,
+} from "@/lib/poster-test-auth/luckyWheelPrizeDrinks";
 
 const HOLD_DURATION_MS = 1800; // 1.8 сек long press
 
@@ -29,13 +32,7 @@ export function BonusShowScreen({ bonus: initialBonus, onClose }: Props) {
   const [posterTestPage, setPosterTestPage] = useState(false);
   const status = getBonusStatus(bonus);
   const title = bonusDisplayTitleT(t, bonus.type as BonusTypeKey, bonus.productId ?? null, lang);
-  const posterTestPrize = posterTestPage
-    ? bonus.type === "wheel_beer"
-      ? "beer"
-      : bonus.type === "wheel_cocktail"
-        ? "cocktail"
-        : null
-    : null;
+  const posterTestPrize = posterTestPage ? luckyWheelPrizeKindFromBonusType(bonus.type) : null;
   const posterTestPrizeRule = luckyWheelPrizeDrinkRuleKey(posterTestPrize);
   const description = posterTestPrizeRule
     ? t(posterTestPrizeRule)
