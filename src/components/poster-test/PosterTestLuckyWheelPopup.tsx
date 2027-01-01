@@ -30,6 +30,7 @@ type StatusResponse = {
   canSpin?: boolean;
   msUntilNextSpin?: number;
   promotionOpen?: boolean;
+  bonusHoursOpen?: boolean;
   lastResult?: Outcome | null;
   activeBonus?: PosterTestWinTicket | null;
   latestWinStatus?: string | null;
@@ -61,6 +62,7 @@ export function PosterTestLuckyWheelPopup({
   const [allowedToSpin, setAllowedToSpin] = useState(false);
   const [msUntilNext, setMsUntilNext] = useState(0);
   const [promotionOpen, setPromotionOpen] = useState(true);
+  const [bonusHoursOpen, setBonusHoursOpen] = useState(true);
   const [activeWin, setActiveWin] = useState<PosterTestWinTicket | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [resetting, setResetting] = useState(false);
@@ -79,6 +81,7 @@ export function PosterTestLuckyWheelPopup({
         setAllowedToSpin(Boolean(data.canSpin));
         setMsUntilNext(data.msUntilNextSpin ?? 0);
         setPromotionOpen(data.promotionOpen !== false);
+        setBonusHoursOpen(data.bonusHoursOpen !== false);
         setActiveWin(data.activeBonus ?? null);
         if (data.testMode) setAllowedToSpin(true);
       }
@@ -222,12 +225,18 @@ export function PosterTestLuckyWheelPopup({
             <div className="flex w-full max-w-sm flex-col items-center">
               {!showSpinResult ? (
                 <div className="mb-4 max-w-[min(92vw,24rem)] text-center">
-                  <h2 className="text-lg font-semibold tracking-wide text-white">{t("wheel_popup_title")}</h2>
+                  <h2 className="text-lg font-semibold tracking-wide text-white">
+                    {!testMode && !bonusHoursOpen ? t("lucky_wheel_hours_title") : t("wheel_popup_title")}
+                  </h2>
                   <p className="mt-1.5 text-xs text-white/55">
                     {testMode ? t("poster_test_wheel_test_notice") : t("wheel_popup_cooldown_rule")}
                   </p>
                   <p className="mt-2 text-xs leading-relaxed text-white/45">
-                    {testMode ? t("poster_test_wheel_test_mode") : t("lucky_wheel_limits_notice")}
+                    {testMode
+                      ? t("poster_test_wheel_test_mode")
+                      : bonusHoursOpen
+                        ? t("lucky_wheel_limits_notice")
+                        : t("lucky_wheel_hours_closed")}
                   </p>
                 </div>
               ) : null}

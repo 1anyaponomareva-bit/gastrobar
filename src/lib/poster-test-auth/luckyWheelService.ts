@@ -2,6 +2,7 @@ import { randomBytes } from "crypto";
 import type { Bonus, BonusType } from "@/services/bonusService";
 import { getPosterTestAdminClient } from "@/lib/poster-test-auth/db";
 import {
+  isLuckyWheelBonusHoursOpen,
   isLuckyWheelTestPeriodOpen,
   LUCKY_WHEEL_SECTORS,
   luckyWheelBonusTypeForPrize,
@@ -54,6 +55,7 @@ export type LuckyWheelStatus = {
   canSpin: boolean;
   msUntilNextSpin: number;
   promotionOpen: boolean;
+  bonusHoursOpen: boolean;
   lastResult: LuckyWheelOutcome | null;
   activeWin: LuckyWheelWinView | null;
   latestWin: LuckyWheelWinView | null;
@@ -179,12 +181,14 @@ export async function getLuckyWheelStatus(
   const latestWin = await readLatestWin(userId, true);
   const activeWin = latestWin && luckyWheelWinIsCurrentlyActive(latestWin) ? latestWin : null;
   const promotionOpen = isLuckyWheelTestPeriodOpen(config, today);
+  const bonusHoursOpen = isLuckyWheelBonusHoursOpen(config);
   const testMode = options?.testMode === true;
 
   return {
     canSpin: testMode ? true : promotionOpen && msUntilNextSpin === 0,
     msUntilNextSpin: testMode ? 0 : msUntilNextSpin,
     promotionOpen,
+    bonusHoursOpen,
     lastResult: overlayLatestWinOnOutcome(parseOutcome(data.wheel_last_result), latestWin),
     activeWin,
     latestWin,

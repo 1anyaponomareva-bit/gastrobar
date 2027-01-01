@@ -292,6 +292,7 @@ export function PosterTestLuckyWheelAdmin() {
         {field("tinctureDailyLimit", t("lucky_wheel_admin_tincture_limit"))}
         {field("tinctureCostVnd", t("lucky_wheel_admin_tincture_cost"))}
         {field("beerDailyLimit", t("lucky_wheel_admin_beer_limit"))}
+        {field("beerIntervalDays", t("lucky_wheel_admin_beer_interval"))}
         {field("beerCostVnd", t("lucky_wheel_admin_beer_cost"))}
         {field("cocktailWeeklyLimit", t("lucky_wheel_admin_cocktail_week"))}
         {field("cocktailDailyLimit", t("lucky_wheel_admin_cocktail_daily"))}

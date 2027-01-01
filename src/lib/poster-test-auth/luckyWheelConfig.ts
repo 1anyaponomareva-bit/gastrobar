@@ -45,6 +45,7 @@ export type LuckyWheelConfig = {
   tinctureDailyLimit: number;
   tinctureCostVnd: number;
   beerDailyLimit: number;
+  beerIntervalDays: number;
   beerCostVnd: number;
   cocktailWeeklyLimit: number;
   cocktailDailyLimit: number;
@@ -86,6 +87,7 @@ export const LUCKY_WHEEL_DEFAULT_CONFIG: LuckyWheelConfig = {
   tinctureDailyLimit: 2,
   tinctureCostVnd: 10_000,
   beerDailyLimit: 1,
+  beerIntervalDays: 2,
   beerCostVnd: 15_000,
   cocktailWeeklyLimit: 3,
   cocktailDailyLimit: 1,
@@ -99,8 +101,8 @@ export const LUCKY_WHEEL_DEFAULT_CONFIG: LuckyWheelConfig = {
   weightCocktail: 1,
   weightJackpot: 0,
   discountEnabled: true,
-  discountCocktailDailyLimit: 4,
-  discountTinctureDailyLimit: 8,
+  discountCocktailDailyLimit: 2,
+  discountTinctureDailyLimit: 10,
   discountCocktailCostVnd: 0,
   discountTinctureCostVnd: 0,
   discountFinancialLimitVnd: 70_000,
@@ -111,11 +113,46 @@ export const LUCKY_WHEEL_DEFAULT_CONFIG: LuckyWheelConfig = {
   jackpotDailyLimit: 0,
   jackpotBudgetVnd: 0,
   spreadEnabled: true,
-  businessStartHour: 12,
-  businessDurationHours: 14,
+  businessStartHour: 17,
+  businessDurationHours: 12,
   spinCooldownHours: 16,
   winExpiryHours: 2,
 };
+
+export const LUCKY_WHEEL_TIME_ZONE = "Asia/Ho_Chi_Minh";
+
+/** ICT clock as hour + minute/60, matching the SQL spin path. Seconds are ignored. */
+export function luckyWheelIctHourFraction(now: Date = new Date()): number {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: LUCKY_WHEEL_TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(now);
+  const hour = Number(parts.find((part) => part.type === "hour")?.value ?? "0");
+  const minute = Number(parts.find((part) => part.type === "minute")?.value ?? "0");
+  const normalizedHour = hour === 24 ? 0 : hour;
+  return normalizedHour + minute / 60;
+}
+
+export function luckyWheelBonusHoursElapsed(config: LuckyWheelConfig, now: Date = new Date()): number {
+  let elapsed = luckyWheelIctHourFraction(now) - config.businessStartHour;
+  if (elapsed < 0) elapsed += 24;
+  return elapsed;
+}
+
+/**
+ * Guest bonuses may drop from the start hour inclusive until start+duration exclusive.
+ * With the default 17:00 start and 12-hour duration, 17:00 is inside and 05:00 is outside.
+ */
+export function isLuckyWheelBonusHoursOpen(config: LuckyWheelConfig, now: Date = new Date()): boolean {
+  const duration = Math.max(1, config.businessDurationHours);
+  return luckyWheelBonusHoursElapsed(config, now) < duration;
+}
+
+export function luckyWheelBonusWindowEndHour(config: LuckyWheelConfig): number {
+  return (config.businessStartHour + Math.max(1, config.businessDurationHours)) % 24;
+}
 
 function asInt(value: unknown, fallback: number, min = 0): number {
   const n = typeof value === "number" ? value : Number(value);
@@ -156,6 +193,7 @@ export function normalizeLuckyWheelConfig(raw: unknown): LuckyWheelConfig {
     tinctureDailyLimit: asInt(src.tinctureDailyLimit, d.tinctureDailyLimit),
     tinctureCostVnd: asInt(src.tinctureCostVnd, d.tinctureCostVnd),
     beerDailyLimit: asInt(src.beerDailyLimit, d.beerDailyLimit),
+    beerIntervalDays: Math.max(1, asInt(src.beerIntervalDays, d.beerIntervalDays, 1)),
     beerCostVnd: asInt(src.beerCostVnd, d.beerCostVnd),
     cocktailWeeklyLimit: asInt(src.cocktailWeeklyLimit, d.cocktailWeeklyLimit),
     cocktailDailyLimit: asInt(src.cocktailDailyLimit, d.cocktailDailyLimit),
@@ -230,6 +268,17 @@ export function isLuckyWheelTestPeriodOpen(config: LuckyWheelConfig, todayIso: s
   if (config.testPeriodStart && todayIso < config.testPeriodStart) return false;
   if (config.testPeriodEnd && todayIso > config.testPeriodEnd) return false;
   return true;
+}
+
+/** Real beer prizes wait beerIntervalDays after the previous real beer win. Test wins do not start this clock. */
+export function isLuckyWheelBeerIntervalOpen(
+  lastRealBeerWonAtMs: number | null | undefined,
+  nowMs: number,
+  intervalDays: number,
+): boolean {
+  if (lastRealBeerWonAtMs == null || !Number.isFinite(lastRealBeerWonAtMs) || lastRealBeerWonAtMs <= 0) return true;
+  const waitMs = Math.max(1, Math.floor(intervalDays)) * 24 * 60 * 60 * 1000;
+  return nowMs >= lastRealBeerWonAtMs + waitMs;
 }
 
 /** A stored win is expired once its 2-hour clock has passed, even if the row is still marked active. */

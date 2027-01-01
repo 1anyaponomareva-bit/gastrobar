@@ -52,6 +52,7 @@ export async function GET() {
     canSpin: status.canSpin,
     msUntilNextSpin: status.msUntilNextSpin,
     promotionOpen: status.promotionOpen,
+    bonusHoursOpen: status.bonusHoursOpen,
     lastResult: status.lastResult
       ? {
           ...status.lastResult,

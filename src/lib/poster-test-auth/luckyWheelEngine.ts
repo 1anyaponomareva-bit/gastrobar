@@ -1,6 +1,7 @@
 import {
   LUCKY_WHEEL_DEFAULT_CONFIG,
   LUCKY_WHEEL_SECTORS,
+  isLuckyWheelBonusHoursOpen,
   luckyWheelDayBudget,
   type LuckyWheelConfig,
   type LuckyWheelPrizeKind,
@@ -66,6 +67,7 @@ export function luckyWheelSectorWeights(
   day: LuckyWheelDayState,
   week: LuckyWheelWeekState,
   elapsedFraction: number,
+  beerIntervalOpen = true,
 ): number[] {
   const dayBudget = luckyWheelDayBudget(config, week.cocktailDay);
   const weights = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -91,6 +93,7 @@ export function luckyWheelSectorWeights(
   }
 
   if (
+    beerIntervalOpen &&
     day.issuedBeer < pacedLuckyWheelLimit(config.beerDailyLimit, elapsedFraction, config.spreadEnabled) &&
     day.issuedBeer < config.beerDailyLimit &&
     day.reservedFreeCostVnd + config.beerCostVnd <= dayBudget &&
@@ -132,7 +135,29 @@ export function luckyWheelSectorWeights(
   return weights;
 }
 
-/** Tester odds ignore remaining caps, pacing, and prize budgets. Jackpot still cannot drop. */
+/** Outside the bonus window every prize weight is zero, so a guest spin can only land on a miss. */
+export function luckyWheelGuestSectorWeights(
+  config: LuckyWheelConfig,
+  day: LuckyWheelDayState,
+  week: LuckyWheelWeekState,
+  elapsedFraction: number,
+  now: Date = new Date(),
+  beerIntervalOpen = true,
+): number[] {
+  if (!isLuckyWheelBonusHoursOpen(config, now)) {
+    const weights = [0, 0, 0, 0, 0, 0, 0, 0];
+    weights[0] = Math.max(0, config.weightMimo);
+    weights[4] = Math.max(0, config.weightNoBonus);
+    if (weights[0] <= 0 && weights[4] <= 0) {
+      weights[0] = 1;
+      weights[4] = 1;
+    }
+    return weights;
+  }
+  return luckyWheelSectorWeights(config, day, week, elapsedFraction, beerIntervalOpen);
+}
+
+/** Tester odds ignore remaining caps, pacing, prize budgets, and bonus hours. Jackpot still cannot drop. */
 export function luckyWheelTesterSectorWeights(config: LuckyWheelConfig): number[] {
   return luckyWheelSectorWeights(
     { ...config, spreadEnabled: false, jackpotEnabled: false, weightJackpot: 0 },
@@ -223,8 +248,13 @@ export function simulateLuckyWheelPick(
   day: LuckyWheelDayState = emptyLuckyWheelDay(),
   week: LuckyWheelWeekState = emptyLuckyWheelWeek(false),
   elapsedFraction = 1,
+  now?: Date,
+  beerIntervalOpen = true,
 ): LuckyWheelPick {
-  const weights = luckyWheelSectorWeights(config, day, week, elapsedFraction);
+  const weights =
+    now === undefined
+      ? luckyWheelSectorWeights(config, day, week, elapsedFraction, beerIntervalOpen)
+      : luckyWheelGuestSectorWeights(config, day, week, elapsedFraction, now, beerIntervalOpen);
   const segmentIndex = pickLuckyWheelSector(weights, random01);
   const sector = LUCKY_WHEEL_SECTORS[segmentIndex] ?? LUCKY_WHEEL_SECTORS[0];
   const prizeKind = sector.prizeKind;

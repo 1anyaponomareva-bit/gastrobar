@@ -15,6 +15,7 @@ export type PosterTestWheelStatus = {
   activeBonus: Bonus | null;
   playedBefore: boolean;
   promotionOpen: boolean;
+  bonusHoursOpen: boolean;
   lastResult: LuckyWheelOutcome | null;
   latestWinStatus: string | null;
   activeWin: ReturnType<typeof winViewToBonus> extends infer _T ? import("@/lib/poster-test-auth/luckyWheelService").LuckyWheelWinView | null : never;
@@ -32,6 +33,7 @@ export async function getPosterTestWheelStatus(
     activeBonus: winViewToBonus(status.activeWin),
     playedBefore: Boolean(status.lastResult),
     promotionOpen: status.promotionOpen,
+    bonusHoursOpen: status.bonusHoursOpen,
     lastResult: status.lastResult,
     latestWinStatus: status.latestWin
       ? (status.activeWin ? "active" : status.latestWin.status)

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { LUCKY_WHEEL_DEFAULT_CONFIG } from "./luckyWheelConfig";
+import { LUCKY_WHEEL_DEFAULT_CONFIG, isLuckyWheelBeerIntervalOpen } from "./luckyWheelConfig";
 import {
   applyLuckyWheelPick,
   canSpinLuckyWheel,
@@ -59,9 +59,11 @@ describe("lucky wheel new economy", () => {
     assert.equal(LUCKY_WHEEL_DEFAULT_CONFIG.winExpiryHours, 2);
   });
 
-  it("caps daily discounts at 8 infusion and 4 cocktail, counting discount cost as 0", () => {
-    assert.equal(LUCKY_WHEEL_DEFAULT_CONFIG.discountTinctureDailyLimit, 8);
-    assert.equal(LUCKY_WHEEL_DEFAULT_CONFIG.discountCocktailDailyLimit, 4);
+  it("caps daily discounts at 10 infusion and 2 cocktail, counting discount cost as 0", () => {
+    assert.equal(LUCKY_WHEEL_DEFAULT_CONFIG.discountTinctureDailyLimit, 10);
+    assert.equal(LUCKY_WHEEL_DEFAULT_CONFIG.discountCocktailDailyLimit, 2);
+    assert.equal(LUCKY_WHEEL_DEFAULT_CONFIG.beerDailyLimit, 1);
+    assert.equal(LUCKY_WHEEL_DEFAULT_CONFIG.beerIntervalDays, 2);
     assert.equal(LUCKY_WHEEL_DEFAULT_CONFIG.discountTinctureCostVnd, 0);
     assert.equal(LUCKY_WHEEL_DEFAULT_CONFIG.discountCocktailCostVnd, 0);
 
@@ -81,7 +83,7 @@ describe("lucky wheel new economy", () => {
 
     const bothKindsOpen = luckyWheelSectorWeights(
       LUCKY_WHEEL_DEFAULT_CONFIG,
-      { ...emptyLuckyWheelDay(), issuedDiscountCocktail: 3, issuedDiscountTincture: 7 },
+      { ...emptyLuckyWheelDay(), issuedDiscountCocktail: 1, issuedDiscountTincture: 9 },
       emptyLuckyWheelWeek(false),
       1,
     );
@@ -90,7 +92,7 @@ describe("lucky wheel new economy", () => {
 
     const cocktailCapped = luckyWheelSectorWeights(
       LUCKY_WHEEL_DEFAULT_CONFIG,
-      { ...emptyLuckyWheelDay(), issuedDiscountCocktail: 4, issuedDiscountTincture: 7 },
+      { ...emptyLuckyWheelDay(), issuedDiscountCocktail: 2, issuedDiscountTincture: 9 },
       emptyLuckyWheelWeek(false),
       1,
     );
@@ -99,12 +101,44 @@ describe("lucky wheel new economy", () => {
 
     const infusionCapped = luckyWheelSectorWeights(
       LUCKY_WHEEL_DEFAULT_CONFIG,
-      { ...emptyLuckyWheelDay(), issuedDiscountCocktail: 3, issuedDiscountTincture: 8 },
+      { ...emptyLuckyWheelDay(), issuedDiscountCocktail: 1, issuedDiscountTincture: 10 },
       emptyLuckyWheelWeek(false),
       1,
     );
     assert.ok(infusionCapped[2] > 0);
     assert.equal(infusionCapped[5], 0);
+  });
+
+  it("blocks a second free beer until 2 days have passed", () => {
+    const open = luckyWheelSectorWeights(
+      LUCKY_WHEEL_DEFAULT_CONFIG,
+      emptyLuckyWheelDay(),
+      emptyLuckyWheelWeek(false),
+      1,
+      true,
+    );
+    assert.ok(open[3] > 0);
+
+    const blocked = luckyWheelSectorWeights(
+      LUCKY_WHEEL_DEFAULT_CONFIG,
+      emptyLuckyWheelDay(),
+      emptyLuckyWheelWeek(false),
+      1,
+      false,
+    );
+    assert.equal(blocked[3], 0);
+
+    const lastBeer = Date.parse("2027-01-01T20:00:00+07:00");
+    assert.equal(
+      isLuckyWheelBeerIntervalOpen(lastBeer, Date.parse("2027-01-03T19:59:00+07:00"), 2),
+      false,
+    );
+    assert.equal(
+      isLuckyWheelBeerIntervalOpen(lastBeer, Date.parse("2027-01-03T20:00:00+07:00"), 2),
+      true,
+    );
+    const tester = luckyWheelTesterSectorWeights(LUCKY_WHEEL_DEFAULT_CONFIG);
+    assert.ok(tester[3] > 0);
   });
 
   it("never selects jackpot, including tester odds with jackpot flags forced on", () => {
