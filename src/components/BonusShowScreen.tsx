@@ -18,19 +18,32 @@ import { useActiveBonusStorageKey } from "@/components/ActiveBonusStorageKeyCont
 import { PosterTestLuckyWheelPrizeNote } from "@/components/poster-test/PosterTestLuckyWheelPrizeNote";
 import { isPosterTestPath } from "@/lib/posterTestRoutes";
 import {
+  findPosterTestActiveBonusStorageKey,
+  getPosterTestWheelScope,
+} from "@/lib/posterTestWheelScope";
+import {
   luckyWheelPrizeDrinkRuleKey,
   luckyWheelPrizeKindFromBonusType,
 } from "@/lib/poster-test-auth/luckyWheelPrizeDrinks";
 
 const HOLD_DURATION_MS = 1800; // 1.8 сек long press
+const MODAL_CLICK_GUARD_MS = 500;
 
 type Props = { bonus: Bonus; onClose: () => void };
 
+function resolveBonusStorageKey(contextKey?: string): string | undefined {
+  if (contextKey) return contextKey;
+  return findPosterTestActiveBonusStorageKey();
+}
+
 export function BonusShowScreen({ bonus: initialBonus, onClose }: Props) {
   const { t, lang } = useTranslation();
-  const activeBonusStorageKey = useActiveBonusStorageKey();
+  const contextStorageKey = useActiveBonusStorageKey();
   const [bonus, setBonus] = useState(initialBonus);
   const [posterTestPage, setPosterTestPage] = useState(false);
+  const [activeBonusStorageKey, setActiveBonusStorageKey] = useState<string | undefined>(() =>
+    resolveBonusStorageKey(contextStorageKey),
+  );
   const status = getBonusStatus(bonus);
   const title = bonusDisplayTitleT(t, bonus.type as BonusTypeKey, bonus.productId ?? null, lang);
   const posterTestPrize = posterTestPage ? luckyWheelPrizeKindFromBonusType(bonus.type) : null;
@@ -42,14 +55,39 @@ export function BonusShowScreen({ bonus: initialBonus, onClose }: Props) {
     status === "active" ? t("bonus_status_active") : status === "redeemed" ? t("bonus_status_redeemed") : t("bonus_status_expired");
   const [holdProgress, setHoldProgress] = useState(0);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
+  const [redeeming, setRedeeming] = useState(false);
+  const [redeemError, setRedeemError] = useState<string | null>(null);
   const holdStartRef = useRef<number | null>(null);
   const holdTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const holdCompletedRef = useRef(false);
+  const ignoreModalCloseUntilRef = useRef(0);
 
   const isActive = status === "active";
+  const isPosterTestBonus = Boolean(activeBonusStorageKey?.includes("_pt_") || posterTestPage);
 
   useEffect(() => {
     setPosterTestPage(isPosterTestPath(window.location.pathname));
   }, []);
+
+  useEffect(() => {
+    const resolved = resolveBonusStorageKey(contextStorageKey);
+    if (resolved) {
+      setActiveBonusStorageKey(resolved);
+      return;
+    }
+    if (!isPosterTestPath(window.location.pathname)) return;
+    let cancelled = false;
+    void fetch("/api/poster-test/auth/session", { cache: "no-store", credentials: "same-origin" })
+      .then((response) => response.json())
+      .then((data: { success?: boolean; user?: { id?: string } | null }) => {
+        if (cancelled || !data.success || !data.user?.id) return;
+        setActiveBonusStorageKey(getPosterTestWheelScope(data.user.id).activeBonusStorageKey);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [contextStorageKey]);
 
   useEffect(() => {
     const current = getCurrentBonus(activeBonusStorageKey);
@@ -68,29 +106,42 @@ export function BonusShowScreen({ bonus: initialBonus, onClose }: Props) {
     return () => clearInterval(t);
   }, [activeBonusStorageKey, initialBonus.expiresAt, initialBonus.id, bonus.id]);
 
-  const cancelHold = useCallback(() => {
+  const stopHoldTimer = useCallback(() => {
     if (holdTimerRef.current) {
       clearInterval(holdTimerRef.current);
       holdTimerRef.current = null;
     }
     holdStartRef.current = null;
-    setHoldProgress(0);
   }, []);
 
+  const cancelHold = useCallback(() => {
+    if (holdCompletedRef.current) return;
+    stopHoldTimer();
+    setHoldProgress(0);
+  }, [stopHoldTimer]);
+
+  const completeHold = useCallback(() => {
+    holdCompletedRef.current = true;
+    stopHoldTimer();
+    setHoldProgress(1);
+    ignoreModalCloseUntilRef.current = Date.now() + MODAL_CLICK_GUARD_MS;
+    setRedeemError(null);
+    setShowConfirmModal(true);
+  }, [stopHoldTimer]);
+
   const startHold = useCallback(() => {
-    if (!isActive || status !== "active") return;
-    cancelHold();
+    if (!isActive || status !== "active" || redeeming) return;
+    holdCompletedRef.current = false;
+    stopHoldTimer();
+    setHoldProgress(0);
     holdStartRef.current = Date.now();
     holdTimerRef.current = setInterval(() => {
       const elapsed = Date.now() - (holdStartRef.current ?? 0);
       const p = Math.min(1, elapsed / HOLD_DURATION_MS);
       setHoldProgress(p);
-      if (p >= 1) {
-        cancelHold();
-        setShowConfirmModal(true);
-      }
+      if (p >= 1) completeHold();
     }, 50);
-  }, [isActive, status, cancelHold]);
+  }, [completeHold, isActive, redeeming, status, stopHoldTimer]);
 
   useEffect(() => {
     return () => {
@@ -98,19 +149,47 @@ export function BonusShowScreen({ bonus: initialBonus, onClose }: Props) {
     };
   }, []);
 
-  const handleConfirmRedeem = useCallback(() => {
-    redeemBonus(bonus.id, activeBonusStorageKey);
-    if (activeBonusStorageKey?.includes("_pt_")) {
-      void fetch("/api/poster-test/wheel/redeem", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ bonusId: bonus.id }),
-      });
-    }
-    const current = getCurrentBonus(activeBonusStorageKey);
-    if (current) setBonus(current);
+  const closeConfirmModal = useCallback(() => {
+    if (Date.now() < ignoreModalCloseUntilRef.current) return;
+    if (redeeming) return;
+    holdCompletedRef.current = false;
+    setHoldProgress(0);
     setShowConfirmModal(false);
-  }, [activeBonusStorageKey, bonus.id]);
+  }, [redeeming]);
+
+  const handleConfirmRedeem = useCallback(async () => {
+    if (redeeming) return;
+    setRedeeming(true);
+    setRedeemError(null);
+    try {
+      if (isPosterTestBonus) {
+        const response = await fetch("/api/poster-test/wheel/redeem", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          credentials: "same-origin",
+          body: JSON.stringify({ bonusId: bonus.id }),
+        });
+        const data = (await response.json().catch(() => null)) as
+          | { success?: boolean; error?: string; message?: string }
+          | null;
+        if (!response.ok || !data?.success) {
+          setRedeemError(data?.message || t("bonus_redeem_failed"));
+          return;
+        }
+      }
+      redeemBonus(bonus.id, activeBonusStorageKey);
+      const current = getCurrentBonus(activeBonusStorageKey);
+      if (current) setBonus(current);
+      else setBonus((prev) => ({ ...prev, redeemed: true }));
+      holdCompletedRef.current = false;
+      setHoldProgress(0);
+      setShowConfirmModal(false);
+    } catch {
+      setRedeemError(t("bonus_redeem_failed"));
+    } finally {
+      setRedeeming(false);
+    }
+  }, [activeBonusStorageKey, bonus.id, isPosterTestBonus, redeeming, t]);
 
   const isHolding = holdProgress > 0 && holdProgress < 1;
 
@@ -236,18 +315,21 @@ export function BonusShowScreen({ bonus: initialBonus, onClose }: Props) {
               {t("close")}
             </button>
 
-            {isActive && !activeBonusStorageKey?.includes("_pt_") ? (
+            {isActive ? (
               <div className="flex flex-col gap-2">
                 <div
                   role="button"
                   tabIndex={0}
-                  className="relative w-full overflow-hidden rounded-xl border border-white/15 bg-white/5 py-2.5"
-                  onTouchStart={startHold}
-                  onTouchEnd={cancelHold}
-                  onTouchCancel={cancelHold}
-                  onMouseDown={startHold}
-                  onMouseUp={cancelHold}
-                  onMouseLeave={cancelHold}
+                  className="relative w-full overflow-hidden rounded-xl border border-white/15 bg-white/5 py-2.5 select-none touch-none"
+                  onPointerDown={(event) => {
+                    if (event.button !== 0) return;
+                    event.preventDefault();
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    startHold();
+                  }}
+                  onPointerUp={cancelHold}
+                  onPointerCancel={cancelHold}
+                  onContextMenu={(event) => event.preventDefault()}
                   aria-label={t("aria_redeem_hold")}
                 >
                   <div
@@ -278,7 +360,7 @@ export function BonusShowScreen({ bonus: initialBonus, onClose }: Props) {
             style={{
               paddingBottom: "max(1rem, env(safe-area-inset-bottom, 0px))",
             }}
-            onClick={() => setShowConfirmModal(false)}
+            onClick={closeConfirmModal}
           >
             <motion.div
               initial={{ y: "100%" }}
@@ -294,20 +376,25 @@ export function BonusShowScreen({ bonus: initialBonus, onClose }: Props) {
               <p className="mt-2 text-center text-sm text-white/60">
                 {t("redeem_confirm_text")}
               </p>
+              {redeemError ? (
+                <p className="mt-3 text-center text-sm text-red-300">{redeemError}</p>
+              ) : null}
               <div className="mt-6 flex gap-3">
                 <button
                   type="button"
-                  onClick={() => setShowConfirmModal(false)}
-                  className="flex-1 rounded-full border border-white/25 py-3 font-semibold text-white/90"
+                  onClick={closeConfirmModal}
+                  disabled={redeeming}
+                  className="flex-1 rounded-full border border-white/25 py-3 font-semibold text-white/90 disabled:opacity-50"
                 >
                   {t("cancel")}
                 </button>
                 <button
                   type="button"
-                  onClick={handleConfirmRedeem}
-                  className="flex-1 rounded-full bg-amber-500 py-3 font-semibold text-black"
+                  onClick={() => void handleConfirmRedeem()}
+                  disabled={redeeming}
+                  className="flex-1 rounded-full bg-amber-500 py-3 font-semibold text-black disabled:opacity-60"
                 >
-                  {t("confirm")}
+                  {redeeming ? t("bonus_redeeming") : t("confirm")}
                 </button>
               </div>
             </motion.div>

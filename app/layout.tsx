@@ -7,7 +7,7 @@ import { FavoritesProvider } from "@/components/FavoritesProvider";
 import { HighlightProductProvider } from "@/components/HighlightProductContext";
 import { BarHomeProvider } from "@/components/BarHomeContext";
 import { AppWithSplash } from "@/components/AppWithSplash";
-import { BonusScreenProvider } from "@/components/BonusScreenContext";
+import { BonusScreenProvider, RootBonusShowScreenHost } from "@/components/BonusScreenContext";
 import { PromoBanner } from "@/components/PromoBanner";
 import { DailyCacheVersionScript } from "@/components/DailyCacheVersionScript";
 import { GastrobarGamesCardBgVersionStyle } from "@/components/GastrobarGamesCardBgVersionStyle";
@@ -78,6 +78,7 @@ export default function RootLayout({
                     <BonusScreenProvider>
                       <div className="app min-h-[100dvh] min-h-[100svh]">{children}</div>
                       <PromoBanner />
+                      <RootBonusShowScreenHost />
                     </BonusScreenProvider>
                   </AppWithSplash>
                 </BarHomeProvider>

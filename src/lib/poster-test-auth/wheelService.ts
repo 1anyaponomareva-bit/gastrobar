@@ -2,6 +2,8 @@ import type { Bonus } from "@/services/bonusService";
 import {
   executeLuckyWheelSpin,
   getLuckyWheelStatus,
+  lookupLuckyWheelWin,
+  redeemLuckyWheelWin,
   resetLuckyWheelForTester,
   winViewToBonus,
   type LuckyWheelOutcome,
@@ -67,8 +69,29 @@ export async function executePosterTestWheelSpin(
   };
 }
 
-export async function redeemPosterTestWheelBonus(_userId: string, _bonusId: string): Promise<boolean> {
-  return false;
+export async function redeemPosterTestWheelBonus(
+  userId: string,
+  bonusId: string,
+): Promise<{ ok: true } | { ok: false; code: string }> {
+  const win = await lookupLuckyWheelWin(bonusId);
+  if (!win || String(win.user_id) !== userId) {
+    return { ok: false, code: "not_found" };
+  }
+  if (String(win.status) === "redeemed") {
+    return { ok: true };
+  }
+
+  const result = await redeemLuckyWheelWin({
+    publicId: bonusId,
+    token: String(win.confirm_token ?? ""),
+    staffId: userId,
+    visitKind: "unknown",
+    visitReason: "unspecified",
+  });
+  if (!result.ok) {
+    return { ok: false, code: result.code ?? "redeem_failed" };
+  }
+  return { ok: true };
 }
 
 export async function resetPosterTestWheel(userId: string): Promise<boolean> {

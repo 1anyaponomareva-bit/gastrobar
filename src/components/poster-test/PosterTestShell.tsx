@@ -7,6 +7,7 @@ import { PosterTestCartProvider } from "@/components/poster-test/PosterTestCartP
 import { PosterTestLuckyWheelWidget } from "@/components/poster-test/PosterTestLuckyWheelWidget";
 import { PosterTestTopBar } from "@/components/poster-test/PosterTestTopBar";
 import { PosterTestWheelScopeProvider } from "@/components/poster-test/PosterTestWheelScopeContext";
+import { BonusShowScreenHost } from "@/components/BonusScreenContext";
 import { isPosterTestMerchantPath } from "@/lib/posterTestRoutes";
 
 export function PosterTestShell({ children }: { children: ReactNode }) {
@@ -27,6 +28,7 @@ export function PosterTestShell({ children }: { children: ReactNode }) {
             <Suspense fallback={null}>
               <PosterTestLuckyWheelWidget />
             </Suspense>
+            <BonusShowScreenHost />
           </PosterTestWheelScopeProvider>
         )}
       </PosterTestAuthProvider>
