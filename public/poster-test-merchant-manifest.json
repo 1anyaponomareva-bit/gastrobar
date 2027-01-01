@@ -1,7 +1,7 @@
 {
   "id": "/merchant",
   "name": "GASTROBAR — Заказы",
-  "short_name": "Orders",
+  "short_name": "Заказы",
   "description": "Панель заказов для персонала GASTROBAR.",
   "start_url": "/merchant",
   "scope": "/merchant",

@@ -1,9 +1,14 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { useTranslation } from "@/lib/useTranslation";
 import { PosterTestLuckyWheelPrizeNote } from "@/components/poster-test/PosterTestLuckyWheelPrizeNote";
-import { luckyWheelPrizeTitleKey } from "@/lib/poster-test-auth/luckyWheelPrizeDrinks";
+import {
+  formatMerchantDateTime,
+  luckyWheelPrizeLabel,
+  luckyWheelStaffErrorLabel,
+  luckyWheelStatusLabel,
+  merchantT,
+} from "@/lib/poster-test-auth/merchantCopy";
 
 type WinInfo = {
   publicId: string;
@@ -14,7 +19,7 @@ type WinInfo = {
 };
 
 export function PosterTestLuckyWheelStaff({ initialId, initialToken }: { initialId?: string; initialToken?: string }) {
-  const { t } = useTranslation();
+  const t = merchantT;
   const [publicId, setPublicId] = useState(initialId ?? "");
   const [token, setToken] = useState(initialToken ?? "");
   const [win, setWin] = useState<WinInfo | null>(null);
@@ -68,7 +73,7 @@ export function PosterTestLuckyWheelStaff({ initialId, initialToken }: { initial
       }),
     });
     const data = (await response.json()) as { success?: boolean; error?: string };
-    setMessage(data.success ? t("lucky_wheel_staff_redeemed") : data.error ?? t("lucky_wheel_staff_redeem_error"));
+    setMessage(data.success ? t("lucky_wheel_staff_redeemed") : luckyWheelStaffErrorLabel(data.error));
     if (data.success) await lookup();
   };
 
@@ -83,14 +88,12 @@ export function PosterTestLuckyWheelStaff({ initialId, initialToken }: { initial
       {win ? (
         <div className="space-y-2 rounded-2xl border border-white/10 bg-white/5 p-3 text-sm">
           <p>
-            {win.publicId} ·{" "}
-            {luckyWheelPrizeTitleKey(win.prizeKind)
-              ? t(luckyWheelPrizeTitleKey(win.prizeKind)!).replace(/\n/g, " ")
-              : win.prizeKind}{" "}
-            · {win.status}
+            {win.publicId} · {luckyWheelPrizeLabel(win.prizeKind)} · {luckyWheelStatusLabel(win.status)}
           </p>
-          <PosterTestLuckyWheelPrizeNote prizeKind={win.prizeKind} />
-          <p>{win.wonAt} → {win.expiresAt}</p>
+          <PosterTestLuckyWheelPrizeNote prizeKind={win.prizeKind} forceLang="ru" />
+          <p>
+            {formatMerchantDateTime(win.wonAt)} → {formatMerchantDateTime(win.expiresAt)}
+          </p>
           <label className="block text-xs text-white/60">
             {t("lucky_wheel_staff_visit_at")}
             <input type="datetime-local" className="mt-1 w-full rounded-xl border border-white/10 bg-black/40 px-3 py-2" value={visitAt} onChange={(e) => setVisitAt(e.target.value)} />

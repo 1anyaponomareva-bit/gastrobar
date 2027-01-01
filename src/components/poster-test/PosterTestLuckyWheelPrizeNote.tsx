@@ -9,6 +9,7 @@ import {
   type LuckyWheelPrizeDrink,
 } from "@/lib/poster-test-auth/luckyWheelPrizeDrinks";
 import { useTranslation } from "@/lib/useTranslation";
+import { translate, type AppLang } from "@/lib/i18n";
 
 type MenuResponse = {
   success?: boolean;
@@ -18,11 +19,15 @@ type MenuResponse = {
 export function PosterTestLuckyWheelPrizeNote({
   prizeKind,
   showRule = true,
+  forceLang,
 }: {
   prizeKind: string | null | undefined;
   showRule?: boolean;
+  forceLang?: AppLang;
 }) {
-  const { t, lang } = useTranslation();
+  const translation = useTranslation();
+  const lang = forceLang ?? translation.lang;
+  const t = forceLang ? (key: string) => translate(forceLang, key) : translation.t;
   const ruleKey = luckyWheelPrizeDrinkRuleKey(prizeKind);
   const [names, setNames] = useState<string[]>([]);
 

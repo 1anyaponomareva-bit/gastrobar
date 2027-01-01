@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   manifest: "/poster-test-merchant-manifest.json",
   appleWebApp: {
     capable: true,
-    title: "GASTROBAR Orders",
+    title: "GASTROBAR Заказы",
     statusBarStyle: "black-translucent",
   },
 };

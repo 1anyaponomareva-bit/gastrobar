@@ -26,16 +26,16 @@ export async function PUT(request: Request) {
   try {
     body = (await request.json()) as typeof body;
   } catch {
-    return NextResponse.json({ success: false, message: "Invalid JSON" }, { status: 400 });
+    return NextResponse.json({ success: false, message: "Некорректный запрос." }, { status: 400 });
   }
 
   if (body.config) {
     const ok = await saveLuckyWheelConfig(normalizeLuckyWheelConfig(body.config), auth.user.id);
-    if (!ok) return NextResponse.json({ success: false, message: "Could not save settings" }, { status: 500 });
+    if (!ok) return NextResponse.json({ success: false, message: "Не удалось сохранить настройки." }, { status: 500 });
   }
   if (body.weekStart && Array.isArray(body.cocktailDays)) {
     const ok = await saveLuckyWheelWeek(body.weekStart, body.cocktailDays, auth.user.id);
-    if (!ok) return NextResponse.json({ success: false, message: "Could not save cocktail schedule" }, { status: 400 });
+    if (!ok) return NextResponse.json({ success: false, message: "Не удалось сохранить дни коктейля." }, { status: 400 });
   }
 
   const dashboard = await loadLuckyWheelAdminDashboard("", "");

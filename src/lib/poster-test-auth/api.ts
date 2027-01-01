@@ -93,7 +93,7 @@ export async function requirePosterTestAdmin(): Promise<
     return {
       user: null,
       errorResponse: NextResponse.json(
-        { success: false, error: "FORBIDDEN", message: "Admin access required." },
+        { success: false, error: "FORBIDDEN", message: "Нужны права администратора." },
         { status: 403 },
       ),
     };

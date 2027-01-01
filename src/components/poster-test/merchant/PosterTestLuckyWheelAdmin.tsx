@@ -2,7 +2,37 @@
 
 import { useCallback, useEffect, useState } from "react";
 import type { LuckyWheelConfig } from "@/lib/poster-test-auth/luckyWheelConfig";
-import { useTranslation } from "@/lib/useTranslation";
+import {
+  formatMerchantDateTime,
+  luckyWheelOpLabel,
+  luckyWheelPrizeLabel,
+  luckyWheelStatusLabel,
+  merchantT,
+} from "@/lib/poster-test-auth/merchantCopy";
+
+type ReceivedPrize = {
+  id: string;
+  publicId: string;
+  prizeKind: string;
+  status: string;
+  wonAt: string;
+  expiresAt: string;
+  isTest: boolean;
+  userName: string;
+  userPhone: string;
+  userEmail: string;
+};
+
+type DiscountSummary = {
+  realTotal: number;
+  realCocktail: number;
+  realTincture: number;
+  testTotal: number;
+  testCocktail: number;
+  testTincture: number;
+  realRows: ReceivedPrize[];
+  testRows: ReceivedPrize[];
+};
 
 type Dashboard = {
   success?: boolean;
@@ -10,14 +40,45 @@ type Dashboard = {
   stats?: Record<string, unknown> | null;
   history?: Array<Record<string, unknown>>;
   wins?: Array<Record<string, unknown>>;
+  receivedPrizes?: ReceivedPrize[];
+  discountSummary?: DiscountSummary | null;
+  prizeFrom?: string;
+  prizeTo?: string;
   ops?: Array<Record<string, unknown>>;
   week?: { week_start?: string; cocktail_days?: number[] } | null;
 };
 
 const WEEKDAYS = [1, 2, 3, 4, 5, 6, 7];
 
+function guestLabel(row: ReceivedPrize): string {
+  const contact = row.userPhone || row.userEmail || merchantT("lucky_wheel_admin_no_contact");
+  return row.userName ? `${row.userName} · ${contact}` : contact;
+}
+
+function sectorLabel(sectorId: string): string {
+  const key = `lucky_wheel_sector_name_${sectorId}`;
+  const label = merchantT(key);
+  return label === key ? sectorId : label;
+}
+
+function formatStatValue(value: unknown): string {
+  if (value === "unknown") return merchantT("lucky_wheel_unknown");
+  if (value && typeof value === "object" && !Array.isArray(value)) {
+    return Object.entries(value as Record<string, unknown>)
+      .map(([key, count]) => `${sectorLabel(key)}: ${String(count)}`)
+      .join(", ");
+  }
+  return String(value);
+}
+
+function historyLabel(row: Record<string, unknown>): string {
+  const next = row.new_config && typeof row.new_config === "object" ? (row.new_config as Record<string, unknown>) : null;
+  if (next && Array.isArray(next.cocktailDays)) return merchantT("lucky_wheel_admin_history_week");
+  return merchantT("lucky_wheel_admin_history_settings");
+}
+
 export function PosterTestLuckyWheelAdmin() {
-  const { t } = useTranslation();
+  const t = merchantT;
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
   const [data, setData] = useState<Dashboard | null>(null);
@@ -95,6 +156,8 @@ export function PosterTestLuckyWheelAdmin() {
   );
 
   const stats = data?.stats ?? {};
+  const prizes = data?.receivedPrizes ?? [];
+  const discounts = data?.discountSummary;
 
   return (
     <div className="space-y-5 p-4 text-white">
@@ -114,11 +177,104 @@ export function PosterTestLuckyWheelAdmin() {
         {t("poster_test_merchant_refresh")}
       </button>
 
+      <section className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+        <h3 className="text-sm font-semibold">{t("lucky_wheel_admin_prizes_title")}</h3>
+        <p className="text-xs leading-relaxed text-white/60">{t("lucky_wheel_admin_prizes_hint")}</p>
+        {data?.prizeFrom && data?.prizeTo ? (
+          <p className="text-xs text-white/50">
+            {t("lucky_wheel_admin_prizes_period")}: {data.prizeFrom} — {data.prizeTo}
+          </p>
+        ) : null}
+        {prizes.length === 0 ? (
+          <p className="text-sm text-white/50">{t("lucky_wheel_admin_prizes_empty")}</p>
+        ) : (
+          <ul className="space-y-2 text-sm">
+            {prizes.map((row) => (
+              <li key={row.id} className="rounded-xl border border-white/10 p-3">
+                <p className="font-semibold">{guestLabel(row)}</p>
+                <p className="mt-1">{luckyWheelPrizeLabel(row.prizeKind)}</p>
+                <p className="mt-1 text-xs text-white/60">
+                  {formatMerchantDateTime(row.wonAt)} · {luckyWheelStatusLabel(row.status)} ·{" "}
+                  {row.isTest ? t("lucky_wheel_admin_test_mark") : t("lucky_wheel_admin_real_mark")}
+                </p>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="space-y-3 rounded-2xl border border-white/10 bg-white/5 p-3">
+        <h3 className="text-sm font-semibold">{t("lucky_wheel_admin_discounts_title")}</h3>
+        <p className="text-xs leading-relaxed text-white/60">{t("lucky_wheel_admin_discounts_hint")}</p>
+        <div className="grid grid-cols-2 gap-2 text-sm">
+          <div className="rounded-xl border border-white/10 bg-black/20 p-3">
+            <p className="text-[10px] uppercase tracking-wide text-white/40">{t("lucky_wheel_admin_discounts_real_total")}</p>
+            <p className="mt-1 font-semibold">{discounts?.realTotal ?? 0}</p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-black/20 p-3">
+            <p className="text-[10px] uppercase tracking-wide text-white/40">{t("lucky_wheel_admin_discounts_test_total")}</p>
+            <p className="mt-1 font-semibold">{discounts?.testTotal ?? 0}</p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-black/20 p-3">
+            <p className="text-[10px] uppercase tracking-wide text-white/40">{t("lucky_wheel_admin_discounts_real_cocktail")}</p>
+            <p className="mt-1 font-semibold">{discounts?.realCocktail ?? 0}</p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-black/20 p-3">
+            <p className="text-[10px] uppercase tracking-wide text-white/40">{t("lucky_wheel_admin_discounts_test_cocktail")}</p>
+            <p className="mt-1 font-semibold">{discounts?.testCocktail ?? 0}</p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-black/20 p-3">
+            <p className="text-[10px] uppercase tracking-wide text-white/40">{t("lucky_wheel_admin_discounts_real_tincture")}</p>
+            <p className="mt-1 font-semibold">{discounts?.realTincture ?? 0}</p>
+          </div>
+          <div className="rounded-xl border border-white/10 bg-black/20 p-3">
+            <p className="text-[10px] uppercase tracking-wide text-white/40">{t("lucky_wheel_admin_discounts_test_tincture")}</p>
+            <p className="mt-1 font-semibold">{discounts?.testTincture ?? 0}</p>
+          </div>
+        </div>
+        <div>
+          <p className="mb-2 text-xs text-white/60">{t("lucky_wheel_admin_discounts_real_list")}</p>
+          {(discounts?.realRows ?? []).length === 0 ? (
+            <p className="text-sm text-white/50">{t("lucky_wheel_admin_discounts_empty")}</p>
+          ) : (
+            <ul className="space-y-2 text-sm">
+              {(discounts?.realRows ?? []).map((row) => (
+                <li key={`real-${row.id}`} className="rounded-xl border border-white/10 p-3">
+                  <p className="font-semibold">{guestLabel(row)}</p>
+                  <p className="mt-1">
+                    {luckyWheelPrizeLabel(row.prizeKind)} · {formatMerchantDateTime(row.wonAt)}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div>
+          <p className="mb-2 text-xs text-white/60">{t("lucky_wheel_admin_discounts_test_list")}</p>
+          {(discounts?.testRows ?? []).length === 0 ? (
+            <p className="text-sm text-white/50">{t("lucky_wheel_admin_discounts_empty")}</p>
+          ) : (
+            <ul className="space-y-2 text-sm">
+              {(discounts?.testRows ?? []).map((row) => (
+                <li key={`test-${row.id}`} className="rounded-xl border border-white/10 p-3">
+                  <p className="font-semibold">{guestLabel(row)}</p>
+                  <p className="mt-1">
+                    {luckyWheelPrizeLabel(row.prizeKind)} · {formatMerchantDateTime(row.wonAt)} · {t("lucky_wheel_admin_test_mark")}
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </section>
+
       <section className="grid grid-cols-2 gap-2 text-sm">
         {Object.entries(stats).map(([key, value]) => (
           <div key={key} className="rounded-xl border border-white/10 bg-white/5 p-3">
-            <p className="text-[10px] uppercase tracking-wide text-white/40">{t(`lucky_wheel_stat_${key}`) === `lucky_wheel_stat_${key}` ? key : t(`lucky_wheel_stat_${key}`)}</p>
-            <p className="mt-1 font-semibold">{value === "unknown" ? t("lucky_wheel_unknown") : typeof value === "object" ? JSON.stringify(value) : String(value)}</p>
+            <p className="text-[10px] uppercase tracking-wide text-white/40">
+              {t(`lucky_wheel_stat_${key}`) === `lucky_wheel_stat_${key}` ? key : t(`lucky_wheel_stat_${key}`)}
+            </p>
+            <p className="mt-1 font-semibold">{formatStatValue(value)}</p>
           </div>
         ))}
       </section>
@@ -142,14 +298,14 @@ export function PosterTestLuckyWheelAdmin() {
         {field("cocktailCostVnd", t("lucky_wheel_admin_cocktail_cost"))}
         {field("businessStartHour", t("lucky_wheel_admin_business_start"))}
         {field("businessDurationHours", t("lucky_wheel_admin_business_hours"))}
-        {field("weightMimo", "weight MIMO")}
-        {field("weightTincture", "weight tincture")}
-        {field("weightBeer", "weight beer")}
-        {field("weightNoBonus", "weight no bonus")}
-        {field("weightCocktail", "weight cocktail")}
-        {field("weightDiscountCocktail", "weight discount cocktail")}
-        {field("weightDiscountTincture", "weight discount tincture")}
-        {field("weightJackpot", "weight jackpot")}
+        {field("weightMimo", t("lucky_wheel_admin_weight_mimo"))}
+        {field("weightTincture", t("lucky_wheel_admin_weight_tincture"))}
+        {field("weightBeer", t("lucky_wheel_admin_weight_beer"))}
+        {field("weightNoBonus", t("lucky_wheel_admin_weight_no_bonus"))}
+        {field("weightCocktail", t("lucky_wheel_admin_weight_cocktail"))}
+        {field("weightDiscountCocktail", t("lucky_wheel_admin_weight_discount_cocktail"))}
+        {field("weightDiscountTincture", t("lucky_wheel_admin_weight_discount_tincture"))}
+        {field("weightJackpot", t("lucky_wheel_admin_weight_jackpot"))}
         {field("spinCooldownHours", t("lucky_wheel_admin_cooldown"))}
         {field("winExpiryHours", t("lucky_wheel_admin_expiry"))}
         <label className="flex items-center gap-2 text-sm">
@@ -229,7 +385,7 @@ export function PosterTestLuckyWheelAdmin() {
         <ul className="space-y-2 text-xs text-white/60">
           {(data?.history ?? []).map((row) => (
             <li key={String(row.id)} className="rounded-xl border border-white/10 p-2">
-              {String(row.changed_at)} 
+              {formatMerchantDateTime(String(row.changed_at ?? ""))} · {historyLabel(row)}
             </li>
           ))}
         </ul>
@@ -239,7 +395,7 @@ export function PosterTestLuckyWheelAdmin() {
         <ul className="space-y-2 text-xs text-white/60">
           {(data?.ops ?? []).map((row) => (
             <li key={String(row.id)} className="rounded-xl border border-white/10 p-2">
-              {String(row.created_at)} · {String(row.op_type)} · {String(row.amount_vnd)}
+              {formatMerchantDateTime(String(row.created_at ?? ""))} · {luckyWheelOpLabel(String(row.op_type ?? ""))} · {String(row.amount_vnd)} ₫
             </li>
           ))}
         </ul>

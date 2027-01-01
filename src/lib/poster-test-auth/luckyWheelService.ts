@@ -276,6 +276,7 @@ async function executeLuckyWheelTestSpin(
         sector_id: sector.id,
         cost_vnd: costVnd,
         status: "active",
+        is_test: true,
         won_at: now.toISOString(),
         expires_at: expiresAt.toISOString(),
       })
@@ -603,46 +604,69 @@ function unknownIfEmpty<T>(value: T | null | undefined, hasData: boolean): T | "
   return (value ?? "unknown") as T | "unknown";
 }
 
+function ictDateOffset(baseDate: string, days: number): string {
+  const date = new Date(`${baseDate}T12:00:00+07:00`);
+  date.setUTCDate(date.getUTCDate() + days);
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(date);
+}
+
+function spinIsTest(row: { result?: unknown }): boolean {
+  const result = row.result && typeof row.result === "object" ? (row.result as { test?: boolean }) : null;
+  return result?.test === true;
+}
+
+function winIsTest(row: { id?: unknown; is_test?: unknown }, testWinIds: Set<string>): boolean {
+  return row.is_test === true || testWinIds.has(String(row.id ?? ""));
+}
+
+function publicWinRow(row: Record<string, unknown>) {
+  const { confirm_token: _token, confirmToken: _tokenCamel, ...rest } = row;
+  return rest;
+}
+
 export async function loadLuckyWheelAdminDashboard(fromDate: string, toDate: string) {
   const client = getPosterTestAdminClient();
   const config = await loadLuckyWheelConfig();
   if (!client) {
-    return { config, stats: null, history: [], wins: [], ops: [], week: null };
+    return { config, stats: null, history: [], wins: [], receivedPrizes: [], discountSummary: null, ops: [], week: null };
   }
   await expireLuckyWheelWins();
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
   const from = fromDate || today;
   const to = toDate || today;
+  const prizeFrom = fromDate || ictDateOffset(today, -13);
+  const prizeTo = toDate || today;
   const fromIso = `${from}T00:00:00+07:00`;
   const toIso = `${to}T23:59:59+07:00`;
+  const prizeFromIso = `${prizeFrom}T00:00:00+07:00`;
+  const prizeToIso = `${prizeTo}T23:59:59+07:00`;
 
-  const [{ data: spins }, { data: wins }, { data: days }, { data: ops }, { data: history }, week] = await Promise.all([
+  const [{ data: spins }, { data: wins }, { data: prizeWins }, { data: days }, { data: ops }, { data: history }, week] = await Promise.all([
     client.from("poster_test_wheel_spins").select("id, user_id, sector_id, prize_kind, business_date, spun_at, win_id, result").gte("business_date", from).lte("business_date", to),
     client.from("poster_test_wheel_wins").select("*").gte("won_at", fromIso).lte("won_at", toIso),
+    client.from("poster_test_wheel_wins").select("*").gte("won_at", prizeFromIso).lte("won_at", prizeToIso).order("won_at", { ascending: false }).limit(200),
     client.from("poster_test_wheel_days").select("*").gte("business_date", from).lte("business_date", to),
     client.from("poster_test_wheel_ops").select("*").gte("created_at", fromIso).lte("created_at", toIso).order("created_at", { ascending: false }).limit(200),
     client.from("poster_test_wheel_settings_history").select("*").order("changed_at", { ascending: false }).limit(50),
     loadLuckyWheelWeek(today),
   ]);
+  const prizeWinIds = [...new Set((prizeWins ?? []).map((row) => String(row.id)))];
+  const { data: prizeSpins } = prizeWinIds.length
+    ? await client.from("poster_test_wheel_spins").select("win_id, result").in("win_id", prizeWinIds)
+    : { data: [] as Array<{ win_id: string | null; result: unknown }> };
   const { data: todayRow } = await client
     .from("poster_test_wheel_days")
     .select("*")
     .eq("business_date", today)
     .maybeSingle();
 
-  const spinRows = (spins ?? []).filter((row) => {
-    const result = row.result && typeof row.result === "object" ? (row.result as { test?: boolean }) : null;
-    return result?.test !== true;
-  });
+  const spinRows = (spins ?? []).filter((row) => !spinIsTest(row));
   const testWinIds = new Set(
-    (spins ?? [])
-      .filter((row) => {
-        const result = row.result && typeof row.result === "object" ? (row.result as { test?: boolean }) : null;
-        return result?.test === true && row.win_id;
-      })
+    [...(spins ?? []), ...(prizeSpins ?? [])]
+      .filter((row) => spinIsTest(row) && row.win_id)
       .map((row) => String(row.win_id)),
   );
-  const winRows = (wins ?? []).filter((row) => !testWinIds.has(String(row.id)));
+  const winRows = (wins ?? []).filter((row) => !winIsTest(row, testWinIds) && row.status !== "cancelled");
   const uniqueUsers = new Set(spinRows.map((row) => row.user_id)).size;
   const usersWhoWon = new Set(winRows.map((row) => row.user_id)).size;
   const redeemed = winRows.filter((row) => row.status === "redeemed");
@@ -721,11 +745,52 @@ export async function loadLuckyWheelAdminDashboard(fromDate: string, toDate: str
     stats.repeatVisitsAfterFirstRedemption = 0;
   }
 
+  const prizeRows = (prizeWins ?? []).filter((row) => Boolean(row.prize_kind));
+  const prizeUserIds = [...new Set(prizeRows.map((row) => String(row.user_id)).filter(Boolean))];
+  const { data: prizeUsers } = prizeUserIds.length
+    ? await client.from("poster_test_users").select("id, name, email, phone").in("id", prizeUserIds)
+    : { data: [] as Array<{ id: string; name: string | null; email: string | null; phone: string | null }> };
+  const prizeUserMap = new Map((prizeUsers ?? []).map((user) => [String(user.id), user]));
+
+  const receivedPrizes = prizeRows.map((row) => {
+    const user = prizeUserMap.get(String(row.user_id));
+    return {
+      id: String(row.id),
+      publicId: String(row.public_id ?? ""),
+      prizeKind: String(row.prize_kind ?? ""),
+      status: String(row.status ?? ""),
+      wonAt: String(row.won_at ?? ""),
+      expiresAt: String(row.expires_at ?? ""),
+      isTest: winIsTest(row, testWinIds),
+      userName: user?.name ?? "",
+      userPhone: user?.phone ?? "",
+      userEmail: user?.email ?? "",
+    };
+  });
+
+  const discountRows = receivedPrizes.filter((row) => row.prizeKind.startsWith("discount_"));
+  const realDiscounts = discountRows.filter((row) => !row.isTest);
+  const testDiscounts = discountRows.filter((row) => row.isTest);
+  const discountSummary = {
+    realTotal: realDiscounts.length,
+    realCocktail: realDiscounts.filter((row) => row.prizeKind === "discount_cocktail").length,
+    realTincture: realDiscounts.filter((row) => row.prizeKind === "discount_tincture").length,
+    testTotal: testDiscounts.length,
+    testCocktail: testDiscounts.filter((row) => row.prizeKind === "discount_cocktail").length,
+    testTincture: testDiscounts.filter((row) => row.prizeKind === "discount_tincture").length,
+    realRows: realDiscounts,
+    testRows: testDiscounts,
+  };
+
   return {
     config,
     stats,
     history: history ?? [],
-    wins: winRows,
+    wins: winRows.map((row) => publicWinRow(row as Record<string, unknown>)),
+    receivedPrizes,
+    discountSummary,
+    prizeFrom,
+    prizeTo,
     ops: (ops ?? []).filter((row) => {
       const details = row.details && typeof row.details === "object" ? (row.details as { test?: boolean }) : null;
       return details?.test !== true;

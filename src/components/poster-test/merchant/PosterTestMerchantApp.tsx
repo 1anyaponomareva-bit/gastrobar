@@ -9,7 +9,7 @@ import { PosterTestLuckyWheelStaff } from "@/components/poster-test/merchant/Pos
 import { formatVnd } from "@/lib/poster/posterTestCartHelpers";
 import type { PosterTestOrder, PosterTestOrderStatus } from "@/lib/poster-test-auth/types";
 import { POSTER_TEST_LOGIN_PATH, POSTER_TEST_MERCHANT_PATH } from "@/lib/posterTestRoutes";
-import { useTranslation } from "@/lib/useTranslation";
+import { merchantT } from "@/lib/poster-test-auth/merchantCopy";
 import "./poster-test-merchant.css";
 
 type MerchantTab = "new" | "active" | "ready" | "done" | "wheel" | "wheel-admin";
@@ -23,7 +23,8 @@ function shortOrderId(order: PosterTestOrder): string {
 
 function formatOrderTime(iso: string): string {
   try {
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat("ru-RU", {
+      timeZone: "Asia/Ho_Chi_Minh",
       hour: "2-digit",
       minute: "2-digit",
       day: "2-digit",
@@ -69,7 +70,7 @@ function playNewOrderSound() {
 }
 
 export function PosterTestMerchantApp() {
-  const { t } = useTranslation();
+  const t = merchantT;
   const searchParams = useSearchParams();
   const { user, loading, refreshSession } = usePosterTestAuth();
   const [orders, setOrders] = useState<PosterTestOrder[]>([]);

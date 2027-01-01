@@ -17,12 +17,12 @@ export async function GET(request: Request) {
   const publicId = url.searchParams.get("id")?.trim() ?? "";
   const token = url.searchParams.get("token")?.trim() ?? "";
   if (!publicId) {
-    return NextResponse.json({ success: false, message: "id required" }, { status: 400 });
+    return NextResponse.json({ success: false, message: "Нужен номер выигрыша." }, { status: 400 });
   }
 
   const win = await lookupLuckyWheelWin(publicId, token || null);
   if (!win) {
-    return NextResponse.json({ success: false, message: "Win not found" }, { status: 404 });
+    return NextResponse.json({ success: false, message: "Выигрыш не найден." }, { status: 404 });
   }
 
   const suggestion = await suggestLuckyWheelRedemption(String(win.user_id));
@@ -62,11 +62,11 @@ export async function POST(request: Request) {
   try {
     body = (await request.json()) as typeof body;
   } catch {
-    return NextResponse.json({ success: false, message: "Invalid JSON" }, { status: 400 });
+    return NextResponse.json({ success: false, message: "Некорректный запрос." }, { status: 400 });
   }
 
   if (!body.publicId || !body.token) {
-    return NextResponse.json({ success: false, message: "publicId and token required" }, { status: 400 });
+    return NextResponse.json({ success: false, message: "Нужны номер выигрыша и защитный код." }, { status: 400 });
   }
 
   const result = await redeemLuckyWheelWin({
