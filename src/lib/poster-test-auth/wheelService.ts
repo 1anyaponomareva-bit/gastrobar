@@ -69,21 +69,36 @@ export async function executePosterTestWheelSpin(
   };
 }
 
+export function guestWheelWinRedeemBlockReason(
+  win: Record<string, unknown> | null,
+  userId: string,
+  nowMs = Date.now(),
+): string | null {
+  if (!win || String(win.user_id) !== userId) return "not_found";
+  const status = String(win.status ?? "");
+  if (status === "redeemed") return "already_redeemed";
+  const expiresAtMs = Date.parse(String(win.expires_at ?? ""));
+  if (status === "expired" || !Number.isFinite(expiresAtMs) || expiresAtMs <= nowMs) {
+    return "expired";
+  }
+  if (status !== "active") return "not_active";
+  return null;
+}
+
 export async function redeemPosterTestWheelBonus(
   userId: string,
   bonusId: string,
 ): Promise<{ ok: true } | { ok: false; code: string }> {
   const win = await lookupLuckyWheelWin(bonusId);
-  if (!win || String(win.user_id) !== userId) {
-    return { ok: false, code: "not_found" };
-  }
-  if (String(win.status) === "redeemed") {
-    return { ok: true };
+  const blocked = guestWheelWinRedeemBlockReason(win, userId);
+  if (blocked) {
+    return { ok: false, code: blocked };
   }
 
+  const publicId = String(win?.public_id ?? bonusId);
   const result = await redeemLuckyWheelWin({
-    publicId: bonusId,
-    token: String(win.confirm_token ?? ""),
+    publicId,
+    token: String(win?.confirm_token ?? ""),
     staffId: userId,
     visitKind: "unknown",
     visitReason: "unspecified",
