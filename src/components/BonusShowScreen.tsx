@@ -173,7 +173,7 @@ export function BonusShowScreen({ bonus: initialBonus, onClose }: Props) {
           | { success?: boolean; error?: string; message?: string }
           | null;
         if (!response.ok || !data?.success) {
-          setRedeemError(data?.message || t("bonus_redeem_failed"));
+          setRedeemError(t("bonus_redeem_failed"));
           return;
         }
       }

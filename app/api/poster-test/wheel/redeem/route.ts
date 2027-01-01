@@ -24,7 +24,11 @@ export async function POST(request: Request) {
   if (!result.ok) {
     const status = result.code === "not_found" ? 404 : 409;
     return NextResponse.json(
-      { success: false, error: result.code ?? "redeem_failed", message: result.code ?? "redeem_failed" },
+      {
+        success: false,
+        error: result.code ?? "redeem_failed",
+        message: "Не удалось погасить бонус.",
+      },
       { status },
     );
   }
