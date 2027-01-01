@@ -7,6 +7,8 @@ import {
   luckyWheelBonusTypeForPrize,
   luckyWheelDayBudget,
   luckyWheelNavCategoryForPrize,
+  effectiveLuckyWheelWinStatus,
+  luckyWheelWinIsCurrentlyActive,
   normalizeLuckyWheelConfig,
   type LuckyWheelConfig,
   type LuckyWheelPrizeKind,
@@ -72,7 +74,6 @@ function asBonusType(value: unknown): BonusType {
 export function winRowToView(row: Record<string, unknown>, includeToken: boolean): LuckyWheelWinView | null {
   const prizeKind = String(row.prize_kind ?? row.prizeKind ?? "") as LuckyWheelPrizeKind;
   if (!prizeKind) return null;
-  const status = String(row.status ?? "active") as LuckyWheelWinStatus;
   const createdAt =
     typeof row.createdAt === "number"
       ? row.createdAt
@@ -81,6 +82,8 @@ export function winRowToView(row: Record<string, unknown>, includeToken: boolean
     typeof row.expiresAt === "number"
       ? row.expiresAt
       : Date.parse(String(row.expires_at ?? "")) || createdAt;
+  const status =
+    effectiveLuckyWheelWinStatus(String(row.status ?? "active"), expiresAt) ?? "expired";
   return {
     id: String(row.public_id ?? row.publicId ?? row.id ?? ""),
     winId: String(row.id ?? row.winId ?? ""),
@@ -174,7 +177,7 @@ export async function getLuckyWheelStatus(
   const lastSpinAt = Number((data.wheel_state as { lastSpinAt?: number } | null)?.lastSpinAt ?? 0) || 0;
   const msUntilNextSpin = msUntilNextLuckyWheelSpin(lastSpinAt, Date.now(), config.spinCooldownHours);
   const latestWin = await readLatestWin(userId, true);
-  const activeWin = latestWin && latestWin.status === "active" && latestWin.expiresAt > Date.now() ? latestWin : null;
+  const activeWin = latestWin && luckyWheelWinIsCurrentlyActive(latestWin) ? latestWin : null;
   const promotionOpen = isLuckyWheelTestPeriodOpen(config, today);
   const testMode = options?.testMode === true;
 
@@ -201,7 +204,7 @@ function overlayLatestWinOnOutcome(
     win: {
       ...lastResult.win,
       expiresAt: latestWin.expiresAt,
-      status: latestWin.status,
+      status: effectiveLuckyWheelWinStatus(latestWin.status, latestWin.expiresAt) ?? latestWin.status,
       redeemed: latestWin.redeemed,
       confirmToken: lastResult.win.confirmToken || latestWin.confirmToken,
     },

@@ -231,3 +231,25 @@ export function isLuckyWheelTestPeriodOpen(config: LuckyWheelConfig, todayIso: s
   if (config.testPeriodEnd && todayIso > config.testPeriodEnd) return false;
   return true;
 }
+
+/** A stored win is expired once its 2-hour clock has passed, even if the row is still marked active. */
+export function effectiveLuckyWheelWinStatus(
+  status: string | null | undefined,
+  expiresAt: number | null | undefined,
+  nowMs = Date.now(),
+): LuckyWheelWinStatus | null {
+  const raw = String(status ?? "").trim();
+  if (!raw && (expiresAt == null || !Number.isFinite(Number(expiresAt)))) return null;
+  if (raw === "redeemed" || raw === "cancelled") return raw;
+  if (raw === "expired") return "expired";
+  if (typeof expiresAt === "number" && Number.isFinite(expiresAt) && expiresAt <= nowMs) return "expired";
+  return "active";
+}
+
+export function luckyWheelWinIsCurrentlyActive(
+  win: { status?: string | null; expiresAt?: number | null; redeemed?: boolean } | null | undefined,
+  nowMs = Date.now(),
+): boolean {
+  if (!win || win.redeemed) return false;
+  return effectiveLuckyWheelWinStatus(win.status, win.expiresAt, nowMs) === "active";
+}

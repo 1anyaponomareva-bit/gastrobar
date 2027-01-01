@@ -33,7 +33,9 @@ export async function getPosterTestWheelStatus(
     playedBefore: Boolean(status.lastResult),
     promotionOpen: status.promotionOpen,
     lastResult: status.lastResult,
-    latestWinStatus: status.latestWin?.status ?? null,
+    latestWinStatus: status.latestWin
+      ? (status.activeWin ? "active" : status.latestWin.status)
+      : null,
     activeWin: status.activeWin,
   };
 }

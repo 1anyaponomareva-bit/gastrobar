@@ -3,6 +3,15 @@
 import { formatWheelCooldownRemaining } from "@/lib/wheel";
 import { useTranslation } from "@/lib/useTranslation";
 import { PosterTestLuckyWheelPrizeNote } from "@/components/poster-test/PosterTestLuckyWheelPrizeNote";
+import { useBonusScreen } from "@/components/BonusScreenContext";
+import type { Bonus, BonusType } from "@/services/bonusService";
+import {
+  luckyWheelBonusTypeForPrize,
+  luckyWheelWinIsCurrentlyActive,
+  type LuckyWheelPrizeKind,
+} from "@/lib/poster-test-auth/luckyWheelConfig";
+import { usePosterTestWheelScope } from "@/components/poster-test/PosterTestWheelScopeContext";
+import { syncPosterTestActiveBonus } from "@/lib/posterTestWheelClientReset";
 
 export type PosterTestWinTicket = {
   publicId: string;
@@ -12,7 +21,21 @@ export type PosterTestWinTicket = {
   expiresAt: number;
   status: string;
   redeemed?: boolean;
+  type?: string;
 };
+
+function ticketToBonus(win: PosterTestWinTicket): Bonus {
+  const prizeKind = win.prizeKind as LuckyWheelPrizeKind;
+  return {
+    id: win.publicId,
+    type: ((win.type as BonusType) || luckyWheelBonusTypeForPrize(prizeKind) || "wheel_tincture") as BonusType,
+    title: win.prizeKind,
+    productId: null,
+    createdAt: win.createdAt,
+    expiresAt: win.expiresAt,
+    redeemed: Boolean(win.redeemed),
+  };
+}
 
 function prizeTitleKey(kind: string | null | undefined, isLoss: boolean, segmentId?: string): string {
   if (isLoss) return segmentId === "no_bonus" ? "lucky_wheel_sector_no_bonus" : "lucky_wheel_sector_mimo";
@@ -50,7 +73,18 @@ export function PosterTestLuckyWheelResult({
   onSpinAgain?: () => void;
 }) {
   const { t } = useTranslation();
+  const { openBonusScreen } = useBonusScreen();
+  const { scope } = usePosterTestWheelScope();
   const title = t(prizeTitleKey(win?.prizeKind, isLoss, segmentId));
+  const canShowBartender = luckyWheelWinIsCurrentlyActive(win);
+
+  const handleShowBartender = () => {
+    if (!win || !canShowBartender) return;
+    const bonus = ticketToBonus(win);
+    syncPosterTestActiveBonus(bonus, scope?.activeBonusStorageKey);
+    openBonusScreen(bonus);
+    onClose();
+  };
 
   return (
     <div className="w-full max-w-sm rounded-2xl bg-white/5 px-5 py-6 text-center text-white">
@@ -76,7 +110,7 @@ export function PosterTestLuckyWheelResult({
           </p>
           <PosterTestLuckyWheelPrizeNote prizeKind={win.prizeKind} />
           <p className="text-white/60">{t("lucky_wheel_redeem_place")}</p>
-          {win.confirmToken ? (
+          {canShowBartender && win.confirmToken ? (
             <div className="flex justify-center rounded-2xl bg-white p-3">
               <img
                 src={`/api/poster-test/wheel/win-qr?id=${encodeURIComponent(win.publicId)}&token=${encodeURIComponent(win.confirmToken)}`}
@@ -86,6 +120,15 @@ export function PosterTestLuckyWheelResult({
             </div>
           ) : null}
         </div>
+      ) : null}
+      {canShowBartender && win ? (
+        <button
+          type="button"
+          onClick={handleShowBartender}
+          className="mt-5 w-full rounded-full bg-amber-300 py-3 text-sm font-semibold text-black"
+        >
+          {t("show_to_bartender")}
+        </button>
       ) : null}
       {!testMode && msUntilNext > 0 ? (
         <p className="mt-4 font-mono text-lg text-amber-200">{formatWheelCooldownRemaining(msUntilNext)}</p>

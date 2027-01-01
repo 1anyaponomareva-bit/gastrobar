@@ -10,6 +10,7 @@ import {
 import { MenuChooserLanguageFlags } from "@/components/MenuChooserLanguageFlags";
 import { formatWheelCooldownRemaining } from "@/lib/wheel";
 import { luckyWheelResolveSegmentIndex } from "@/lib/poster-test-auth/luckyWheelEngine";
+import { posterTestWheelShouldShowStoredWinTicket } from "@/lib/poster-test-auth/luckyWheelGuestDisplay";
 import { useTranslation } from "@/lib/useTranslation";
 import { PosterTestWheelTestResetButton } from "@/components/poster-test/PosterTestWheelTestResetButton";
 import { usePosterTestAuth } from "@/components/poster-test/PosterTestAuthProvider";
@@ -60,9 +61,7 @@ export function PosterTestLuckyWheelPopup({
   const [allowedToSpin, setAllowedToSpin] = useState(false);
   const [msUntilNext, setMsUntilNext] = useState(0);
   const [promotionOpen, setPromotionOpen] = useState(true);
-  const [latestWinStatus, setLatestWinStatus] = useState<string | null>(null);
   const [activeWin, setActiveWin] = useState<PosterTestWinTicket | null>(null);
-  const [lastResult, setLastResult] = useState<Outcome | null>(null);
   const [loadingStatus, setLoadingStatus] = useState(true);
   const [resetting, setResetting] = useState(false);
   const sessionIdRef = useRef(0);
@@ -80,13 +79,8 @@ export function PosterTestLuckyWheelPopup({
         setAllowedToSpin(Boolean(data.canSpin));
         setMsUntilNext(data.msUntilNextSpin ?? 0);
         setPromotionOpen(data.promotionOpen !== false);
-        setLatestWinStatus(data.latestWinStatus ?? data.activeBonus?.status ?? null);
         setActiveWin(data.activeBonus ?? null);
-        setLastResult(data.lastResult ?? null);
         if (data.testMode) setAllowedToSpin(true);
-        if (!data.canSpin && data.lastResult && !spinActive) {
-          setOutcome(data.lastResult);
-        }
       }
     } finally {
       setLoadingStatus(false);
@@ -186,13 +180,10 @@ export function PosterTestLuckyWheelPopup({
   if (!isOpen) return null;
 
   const showActiveTicket = Boolean(
-    !testMode && activeWin && activeWin.status === "active" && view !== "result" && !isSpinning,
-  );
-  const showRedeemedOrExpired = Boolean(
-    !testMode && (latestWinStatus === "redeemed" || latestWinStatus === "expired") && !allowedToSpin,
+    posterTestWheelShouldShowStoredWinTicket({ testMode, activeWin }) && view !== "result" && !isSpinning,
   );
   const showSpinResult = view === "result" && Boolean(outcome);
-  const showWheel = Boolean(user) && (showSpinResult || (!showActiveTicket && !showRedeemedOrExpired));
+  const showWheel = Boolean(user) && (showSpinResult || !showActiveTicket);
 
   return (
     <AnimatePresence>
@@ -224,14 +215,6 @@ export function PosterTestLuckyWheelPopup({
             <PosterTestLuckyWheelResult
               isLoss={false}
               win={activeWin}
-              msUntilNext={msUntilNext}
-              onClose={handleClose}
-            />
-          ) : showRedeemedOrExpired ? (
-            <PosterTestLuckyWheelResult
-              isLoss={Boolean(lastResult?.isLoss) && !lastResult?.win}
-              segmentId={lastResult?.segmentId}
-              win={lastResult?.win ?? activeWin}
               msUntilNext={msUntilNext}
               onClose={handleClose}
             />
